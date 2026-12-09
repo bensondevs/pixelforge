@@ -99,6 +99,11 @@ final class GenerationsHttpClient extends AbstractHttpClient
      * This is the one call that leaves the api host, so it carries no credentials at all, and its
      * response is the only one that never lands in the log as bytes.
      *
+     * A url that has expired answers 404 like any other bad request, which is why the failure comes
+     * back in the mapped vocabulary rather than as a bare transport exception: the caller has to be
+     * able to tell "the picture is gone" from "the picture failed".
+     *
+     * @throws \Laravel\Ai\Exceptions\AiException the mapped failure for an answer that was not 2xx
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
     public function download(string $imageUrl): string

@@ -39,6 +39,16 @@ abstract class AbstractHttpClient
      */
     protected string $providerName = 'pixelforge';
 
+    /**
+     * The last response this client actually received.
+     *
+     * Reset before every call, so it can only ever describe the call the caller just made. It
+     * exists for one reason: the AI SDK puts the raw HTTP response on every response object, and a
+     * caller that builds an SDK response from a DTO (`PixelforgeImageGateway`, the watchers) needs
+     * the transport's answer without the client changing its return type into a tuple.
+     */
+    protected ?Response $lastResponse = null;
+
     public function __construct(
         protected readonly PixelforgeConfig $config,
         protected readonly OutboundRecorder $recorder,
@@ -82,18 +92,27 @@ abstract class AbstractHttpClient
 
         $headers = [...($bare ? [] : $this->defaultHeaders()), ...$headers];
         $started = hrtime(true);
+        $this->lastResponse = null;
 
         try {
             $response = $this->request($headers)->send($method, $url, $options);
 
             $this->record($kind, $method, $url, $headers, $options, $response, null, $started, $providerGenerationId);
 
-            return $response;
+            return $this->lastResponse = $response;
         } catch (Throwable $throwable) {
             $this->record($kind, $method, $url, $headers, $options, null, $throwable, $started, $providerGenerationId);
 
             throw PixelforgeErrorParser::from($throwable, $this->providerName);
         }
+    }
+
+    /**
+     * The response from this client's most recent call, or null when that call never got one.
+     */
+    public function lastResponse(): ?Response
+    {
+        return $this->lastResponse;
     }
 
     /**
