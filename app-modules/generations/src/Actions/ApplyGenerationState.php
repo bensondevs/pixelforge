@@ -53,7 +53,7 @@ final class ApplyGenerationState
 
             $status = GenerationStatus::fromProvider($state->status);
 
-            if (! $row->status->canTransitionTo($status)) {
+            if (! $row->status->canTransitionTo($status) && ! self::owedSettlement($row, $status)) {
                 return false;
             }
 
@@ -97,5 +97,21 @@ final class ApplyGenerationState
         $code = $state->error?->code;
 
         return is_string($code) && filled($code) ? $code : null;
+    }
+
+    /**
+     * Is this the same finished state the row already holds, with the billing still missing?
+     *
+     * A terminal row accepts nothing, and that rule is what stops a replayed delivery from settling
+     * twice. One case has to get past it: a payload that said `succeeded` but carried no rates could
+     * not be priced, and the settle path records that honestly by leaving `settled_at` empty. Refusing
+     * to look again would hold those credits for ever, so the numberless finish is revisited by the
+     * stale-sync command - and nothing else, because a row that has been billed is excluded by the
+     * timestamp alone. SettleGenerationCost is idempotent on top of that, so even a race between two
+     * writers moves the money once.
+     */
+    private static function owedSettlement(Generation $row, GenerationStatus $status): bool
+    {
+        return $status->isTerminal() && $row->status->is($status) && blank($row->settled_at);
     }
 }
