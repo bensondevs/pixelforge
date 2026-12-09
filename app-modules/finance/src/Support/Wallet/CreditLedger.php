@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Finance\Support\Wallet;
 
 use App\Models\User;
+use App\Scopes\Confirmed;
 use Bavix\Wallet\Models\Transaction;
 use Bavix\Wallet\Models\Wallet;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,7 +42,7 @@ final class CreditLedger
     public function entries(User $user, ?int $limit = null): array
     {
         $query = $this->query($user)
-            ->where('confirmed', true)
+            ->tap(new Confirmed)
             ->latest('id');
 
         if ($limit !== null) {
@@ -96,7 +97,7 @@ final class CreditLedger
     private function sumByType(User $user, CreditTransactionType $type): int|string|float
     {
         return $this->query($user)
-            ->where('confirmed', true)
+            ->tap(new Confirmed)
             ->where('meta->type', $type->value)
             ->sum('amount');
     }
