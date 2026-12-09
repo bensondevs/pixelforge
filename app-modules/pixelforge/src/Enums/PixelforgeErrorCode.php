@@ -99,7 +99,7 @@ enum PixelforgeErrorCode: string
 
     public static function tryFromProvider(?string $value): ?self
     {
-        return $value === null ? null : self::tryFrom($value);
+        return blank($value) ? null : self::find($value);
     }
 
     public function label(): string

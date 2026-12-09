@@ -70,7 +70,7 @@ final class PixelforgeProvider extends Provider implements ImageProvider
     {
         $model = Arr::get($this->config, 'model');
 
-        return is_string($model) && $model !== '' ? $model : PixelforgeConfig::DEFAULT_MODEL;
+        return is_string($model) && filled($model) ? $model : PixelforgeConfig::DEFAULT_MODEL;
     }
 
     /**

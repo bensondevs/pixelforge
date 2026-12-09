@@ -35,7 +35,7 @@ final class PixelforgeSignatureVerifier
     {
         $secret = $secret ?? $this->config->webhookSecret();
 
-        if ($secret === null || $secret === '') {
+        if (blank($secret)) {
             // Nothing to check against means nothing may be trusted - a missing secret is a reason
             // to refuse deliveries, never a reason to wave them through.
             return false;
@@ -43,7 +43,7 @@ final class PixelforgeSignatureVerifier
 
         $signedAt = self::timestampOf($signatureHeader);
 
-        if ($signedAt === null) {
+        if (blank($signedAt)) {
             return false;
         }
 
@@ -75,7 +75,7 @@ final class PixelforgeSignatureVerifier
     {
         $secret = $secret ?? $this->config->webhookSecret();
 
-        if ($secret === null || $secret === '') {
+        if (blank($secret)) {
             throw PixelforgeNotConfigured::missing(['webhook_secret']);
         }
 
@@ -129,7 +129,7 @@ final class PixelforgeSignatureVerifier
         foreach (explode(',', $header) as $piece) {
             $key = strstr($piece, '=', true);
 
-            if ($key === false || $key === '') {
+            if ($key === false || blank($key)) {
                 continue;
             }
 

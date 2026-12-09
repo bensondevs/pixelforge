@@ -22,8 +22,9 @@ final class HttpGenerationWatcher implements WatchesProviderGeneration
 
     public function terminalState(string $providerGenerationId): PixelforgeWatchedGeneration
     {
-        $generation = $this->generations->retrieve($providerGenerationId);
-
-        return new PixelforgeWatchedGeneration($generation, $this->generations->lastResponse());
+        return new PixelforgeWatchedGeneration(
+            generation: $this->generations->retrieve($providerGenerationId),
+            response: $this->generations->lastResponse(),
+        );
     }
 }

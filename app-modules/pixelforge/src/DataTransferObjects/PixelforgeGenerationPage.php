@@ -54,7 +54,7 @@ final readonly class PixelforgeGenerationPage
 
     public function isEmpty(): bool
     {
-        return $this->data === [];
+        return blank($this->data);
     }
 
     public function isLastPage(): bool

@@ -26,7 +26,7 @@ final readonly class PixelforgeGenerationError
      */
     public static function fromArray(?array $payload): ?self
     {
-        if ($payload === null) {
+        if (blank($payload)) {
             return null;
         }
 

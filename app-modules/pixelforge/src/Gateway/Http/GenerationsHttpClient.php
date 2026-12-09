@@ -131,7 +131,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
 
             // An absent or empty optional key is left out rather than sent as null: the provider
             // applies its own documented default, and a stale local default must not override it.
-            if ($value !== null && $value !== []) {
+            if (filled($value)) {
                 $body[$key] = $value;
             }
         }

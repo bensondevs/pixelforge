@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 
@@ -28,30 +29,23 @@ use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
  * @property string|null $exception
  * @property string|null $provider_generation_id
  */
+#[Fillable([
+    'kind',
+    'method',
+    'url',
+    'request_headers',
+    'request_body',
+    'response_status',
+    'response_headers',
+    'response_body',
+    'duration_ms',
+    'exception',
+    'provider_generation_id',
+])]
 class PixelforgeOutbound extends Model
 {
     protected $table = 'pixelforge_outbounds';
 
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'kind',
-        'method',
-        'url',
-        'request_headers',
-        'request_body',
-        'response_status',
-        'response_headers',
-        'response_body',
-        'duration_ms',
-        'exception',
-        'provider_generation_id',
-    ];
-
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [

@@ -220,7 +220,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         // A caller that passes a key is saying "this attempt may be replayed, do not pay twice".
         // Without one the best available answer is a fresh uuid: the submission is still safe to send
         // (the header is required), it just cannot deduplicate a retry.
-        if (is_string($key) && $key !== '') {
+        if (is_string($key) && filled($key)) {
             return $key;
         }
 

@@ -37,7 +37,7 @@ final readonly class PixelforgeEvent
     {
         $id = $payload['id'] ?? null;
 
-        if (! is_string($id) || $id === '') {
+        if (! is_string($id) || blank($id)) {
             throw new InvalidArgumentException('A Pixelforge event payload is missing its id.');
         }
 

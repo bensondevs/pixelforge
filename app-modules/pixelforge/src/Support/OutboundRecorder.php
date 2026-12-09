@@ -74,10 +74,10 @@ final class OutboundRecorder
                 'request_headers' => $this->headers($requestHeaders),
                 'request_body' => $this->requestBody($options),
                 'response_status' => $response?->status(),
-                'response_headers' => $response === null ? null : $this->scrub($response->headers()),
+                'response_headers' => blank($response) ? null : $this->scrub($response->headers()),
                 'response_body' => $this->responseBody($kind, $response),
                 'duration_ms' => $durationMs,
-                'exception' => $exception === null ? null : $this->exceptionMessage($exception),
+                'exception' => blank($exception) ? null : $this->exceptionMessage($exception),
                 'provider_generation_id' => $providerGenerationId ?? $this->generationIdOf($kind, $response),
             ]);
         } catch (Throwable $throwable) {
@@ -110,7 +110,7 @@ final class OutboundRecorder
         $stored = [];
 
         foreach ($headers as $name => $value) {
-            $stored[$name] = strtolower((string) $name) === 'authorization'
+            $stored[$name] = strtolower($name) === 'authorization'
                 ? $this->maskAuthorization($value)
                 : $this->text($value);
         }
@@ -155,13 +155,7 @@ final class OutboundRecorder
     private function scrub(mixed $value): mixed
     {
         if (is_array($value)) {
-            $scrubbed = [];
-
-            foreach ($value as $key => $item) {
-                $scrubbed[$key] = $this->scrub($item);
-            }
-
-            return $scrubbed;
+            return array_map(fn ($item) => $this->scrub($item), $value);
         }
 
         if (! is_string($value)) {
@@ -191,7 +185,7 @@ final class OutboundRecorder
     private function text(string $value): string
     {
         foreach ([$this->config->apiKey(), $this->config->webhookSecret()] as $secret) {
-            if ($secret !== null && $secret !== '') {
+            if (filled($secret)) {
                 $value = str_replace($secret, self::MASK, $value);
             }
         }
@@ -201,11 +195,11 @@ final class OutboundRecorder
 
     private function responseBody(PixelforgeOutboundKind $kind, ?Response $response): ?string
     {
-        if ($response === null) {
+        if (! $response instanceof Response) {
             return null;
         }
 
-        $body = (string) $response->body();
+        $body = $response->body();
 
         // An image response is megabytes of something no column should hold. An error response
         // from the same kind of call, though, is json, and that is the one thing worth keeping.
@@ -223,20 +217,18 @@ final class OutboundRecorder
     private function exceptionMessage(Throwable $exception): string
     {
         return $this->text(substr(
-            $exception::class . ': ' . $exception->getMessage(),
-            0,
-            self::EXCEPTION_LIMIT,
+            string: $exception::class . ': ' . $exception->getMessage(),
+            offset: 0,
+            length: self::EXCEPTION_LIMIT,
         ));
     }
 
     private function generationIdOf(PixelforgeOutboundKind $kind, ?Response $response): ?string
     {
-        if (! $kind->relatesToGeneration() || $response === null) {
+        if (! $kind->relatesToGeneration() || blank($response)) {
             return null;
         }
 
-        $json = $response->json();
-
-        return is_array($json) && isset($json['id']) && is_string($json['id']) ? $json['id'] : null;
+        return $response->json('id');
     }
 }

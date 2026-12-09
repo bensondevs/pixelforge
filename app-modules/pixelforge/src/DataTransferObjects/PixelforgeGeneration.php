@@ -55,7 +55,7 @@ final readonly class PixelforgeGeneration
     {
         $id = $payload['id'] ?? null;
 
-        if (! is_string($id) || $id === '') {
+        if (! is_string($id) || blank($id)) {
             throw new InvalidArgumentException('A Pixelforge generation payload is missing its id.');
         }
 
@@ -67,7 +67,7 @@ final readonly class PixelforgeGeneration
 
         $rates = $payload['rates'] ?? null;
 
-        if (! is_array($rates) || $rates === []) {
+        if (! is_array($rates) || blank($rates)) {
             throw new InvalidArgumentException(
                 "Pixelforge generation [{$id}] carries no rates, so its cost could only be guessed.",
             );

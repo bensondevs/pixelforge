@@ -78,8 +78,8 @@ abstract class AbstractHttpClient
         $bare = $this->isAbsolute($uri);
         $url = $bare ? $uri : $this->config->baseUrl() . '/' . ltrim($uri, '/');
 
-        if (isset($options['query']) && is_array($options['query'])) {
-            if ($options['query'] !== []) {
+        if (filled($options['query'] ?? null) && is_array($options['query'])) {
+            if (filled($options['query'])) {
                 $url = Uri::of($url)->withQuery($options['query'], merge: false)->toString();
             }
 

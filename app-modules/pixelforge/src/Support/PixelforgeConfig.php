@@ -21,20 +21,20 @@ use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
  */
 final class PixelforgeConfig
 {
-    public const DEFAULT_BASE_URL = 'https://pixelforge.promptedit.dev/v1';
+    public const string DEFAULT_BASE_URL = 'https://pixelforge.promptedit.dev/v1';
 
-    public const DEFAULT_MODEL = 'pixelforge-image-1';
+    public const string DEFAULT_MODEL = 'pixelforge-image-1';
 
     /**
      * The wait/poll/HTTP budgets the API reference prints.
      */
-    public const DEFAULT_WAIT_TIMEOUT = 120;
+    public const int DEFAULT_WAIT_TIMEOUT = 120;
 
-    public const DEFAULT_POLL_INTERVAL = 2;
+    public const int DEFAULT_POLL_INTERVAL = 2;
 
-    public const DEFAULT_HTTP_TIMEOUT = 20;
+    public const int DEFAULT_HTTP_TIMEOUT = 20;
 
-    public const DEFAULT_CONNECT_TIMEOUT = 5;
+    public const int DEFAULT_CONNECT_TIMEOUT = 5;
 
     /**
      * @var array<string, mixed>
@@ -164,7 +164,7 @@ final class PixelforgeConfig
      */
     public function missingKeys(): array
     {
-        return $this->apiKey() === null ? ['key'] : [];
+        return blank($this->apiKey()) ? ['key'] : [];
     }
 
     /**
@@ -174,7 +174,7 @@ final class PixelforgeConfig
     {
         $missing = $this->missingKeys();
 
-        if ($missing !== []) {
+        if (filled($missing)) {
             throw PixelforgeNotConfigured::missing($missing);
         }
     }
@@ -183,7 +183,7 @@ final class PixelforgeConfig
     {
         $value = $this->value($key);
 
-        return is_string($value) && $value !== '' ? $value : $default;
+        return is_string($value) && filled($value) ? $value : $default;
     }
 
     private function value(string $key): mixed
