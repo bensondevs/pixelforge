@@ -57,12 +57,10 @@ it('lists the user’s own generations newest first, each with both money column
         ->get(route('generations.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            // `false` skips only the file-existence check the app's inertia config normally enforces:
-            // generations/Index.vue is commit 20's work, and the component name plus every prop below
-            // are asserted just as they will be once the page exists.
-            ->component('generations/Index', false)
+            ->component('generations/Index')
             ->has('generations.data', 3)
             ->where('generations.data.0.uuid', $queued->uuid)
+            ->where('generations.data.0.prompt', $queued->prompt)
             ->where('generations.meta.total', 3)
             ->where('generations.meta.currentPage', 1)
             ->where('generations.links.prev', null)
@@ -146,8 +144,10 @@ it('shows one generation with the parameters and the money the detail page rende
         ->get(route('generations.show', $generation))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('generations/Show', false)
+            ->component('generations/Show')
             ->where('generation.uuid', $generation->uuid)
+            ->where('generation.prompt', $generation->prompt)
+            ->where('generation.referenceImages', ['https://example.test/fox.png'])
             ->where('generation.status', 'succeeded')
             ->where('generation.statusLabel', 'Succeeded')
             ->where('generation.size', '1024x1024')

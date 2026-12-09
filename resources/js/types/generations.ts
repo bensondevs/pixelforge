@@ -22,10 +22,13 @@ export type GenerationQualityValue = 'low' | 'medium' | 'high';
  * Money leaves the server in pairs: an integer a program can sum and a string a human should read.
  * A `null` in the `actual` columns does not mean "free", it means "not settled yet" - the row is
  * still held. The presenter decides which picture to show, so `image.expired` is the only case a
- * page has to label: a url that once existed and no longer resolves.
+ * page has to label: a url that once existed and no longer resolves. `prompt` and `referenceImages`
+ * are the row's own words: what was asked for, in the order it was attached.
  */
 export type GenerationRow = {
     uuid: string;
+    prompt: string;
+    referenceImages: string[];
     status: GenerationStatusValue;
     statusLabel: string;
     inProgress: boolean;

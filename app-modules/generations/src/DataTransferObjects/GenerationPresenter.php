@@ -21,6 +21,10 @@ use PromptEdit\Generations\Models\Generation;
  *
  * Money leaves as both an integer and a string: the integer is what another program should sum, the
  * string is what a human should read. No caller is left dividing cents by 100.
+ *
+ * The prompt and the reference urls travel with the row because they are the only part of a generation
+ * a person recognises: a history page that lists money and statuses describes what happened to twenty
+ * requests without saying what any of them were.
  */
 final readonly class GenerationPresenter
 {
@@ -40,6 +44,8 @@ final readonly class GenerationPresenter
 
         return [
             'uuid' => $this->generation->uuid,
+            'prompt' => $this->generation->prompt,
+            'referenceImages' => $this->generation->referenceImageUrls(),
             'status' => $status->value,
             'statusLabel' => $status->label(),
             'inProgress' => $status->isInProgress(),

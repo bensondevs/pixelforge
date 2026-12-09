@@ -133,3 +133,17 @@ it('names the sizes and qualities the way the page labels them', function () {
         ->and($presented['uuid'])->toBeString()
         ->and($presented['user'])->toBeNull();
 });
+
+it('carries what the user actually asked for, which is the only part of a row a person recognises', function () {
+    // Status and money describe what happened to a generation; the prompt says which one this was. A
+    // history page without it lists twenty anonymous rows and sends people into each one to remember
+    // what they had typed, and the reference pictures belong beside it for the same reason - the
+    // estimate's own breakdown charges tokens for them.
+    $presented = GenerationPresenter::for(generation([
+        'prompt' => 'a red fox on a roof',
+        'reference_images' => ['https://example.test/fox.png'],
+    ]))->toArray();
+
+    expect($presented['prompt'])->toBe('a red fox on a roof')
+        ->and($presented['referenceImages'])->toBe(['https://example.test/fox.png']);
+});

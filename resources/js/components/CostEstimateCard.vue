@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { csrfToken } from '@/lib/csrf';
+import { usd } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { index as creditsIndex } from '@/routes/credits';
 import { estimate } from '@/routes/generations';
@@ -48,20 +49,6 @@ const asking = ref(false);
 const stale = ref(false);
 
 let controller: AbortController | null = null;
-
-/**
- * Cents as text, for a number the server never sent formatted: what is left after this hold.
- *
- * `CreditFormatter::usd()` is the shape it mirrors - sign outside, two decimals, thousands grouped -
- * because every number the server does send already arrives formatted, and this is the only derived
- * one on the page.
- */
-function usd(cents: number): string {
-    return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-    }).format(cents / 100);
-}
 
 async function ask(): Promise<void> {
     if (typeof window === 'undefined') {
