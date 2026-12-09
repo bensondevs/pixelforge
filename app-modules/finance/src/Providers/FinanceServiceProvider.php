@@ -8,7 +8,6 @@ use Illuminate\Support\ServiceProvider;
 use PromptEdit\Finance\Console\Commands\VerifyCreditIntegrity;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
 use PromptEdit\Finance\Support\ConfigPricingSnapshot;
-use PromptEdit\Finance\Support\CreditBalance;
 use PromptEdit\Finance\Support\PriceEstimator;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
@@ -40,7 +39,6 @@ class FinanceServiceProvider extends ServiceProvider
     {
         $this->app->scoped(WalletTransactionIdempotency::class);
         $this->app->scoped(CreditBalanceWallet::class);
-        $this->app->scoped(CreditBalance::class);
     }
 
     /**

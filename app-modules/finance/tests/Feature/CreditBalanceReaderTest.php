@@ -18,8 +18,8 @@ use Tests\TestCase;
 /**
  * The reader is asked of the user, not handed the user.
  *
- * `app(CreditBalance::class)->available($user)` made every call site repeat who it
- * was about and let two different users slip into one expression by accident.
+ * A reader that took the user as an argument made every call site repeat who it was
+ * about and let two different users slip into one expression by accident.
  * `$user->getCreditBalance()->available()` says the same thing once and makes the
  * mixing-up impossible, which is what the submit form, the header badge and the
  * credits page all need from the same numbers.
@@ -59,6 +59,21 @@ class CreditBalanceReaderTest extends TestCase
 
         $this->assertSame(0, $user->getCreditBalance()->reserved());
         $this->assertSame(1_000, $user->getCreditBalance()->available());
+    }
+
+    #[Test]
+    public function the_balance_and_the_ledger_agree_on_what_is_reserved(): void
+    {
+        $user = $this->user(1_000);
+
+        app(HoldCredits::class)($user, 400, 'gen-1:hold');
+
+        $this->assertSame(
+            $user->getCreditBalance()->reserved(),
+            $user->getCreditLedger()->reservedCents(),
+            'The balance reader asks the ledger, so the header badge and the credits page cannot disagree.',
+        );
+        $this->assertSame(400, $user->getCreditLedger()->reservedCents());
     }
 
     #[Test]

@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-use PromptEdit\Finance\Concerns\HasCreditBalance;
+use PromptEdit\Finance\Concerns\HasCredits;
 
 /**
  * @property int $id
@@ -35,8 +35,8 @@ use PromptEdit\Finance\Concerns\HasCreditBalance;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser, Wallet
 {
-    /** $user->getCreditBalance()->available() reads that wallet. */
-    use HasCreditBalance;
+    /** Hands back the two credit readers for this user's wallet. */
+    use HasCredits;
 
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
