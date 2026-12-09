@@ -103,6 +103,6 @@ final class PriceEstimator
      */
     public function markupPercent(): int
     {
-        return $this->markupPercent ?? (int) config('finance.markup_percent', 25);
+        return $this->markupPercent ?? (int) config('finance.markup_percent');
     }
 }

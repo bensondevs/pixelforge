@@ -51,7 +51,7 @@ final readonly class GenerationPresenter
             'image' => $this->image(),
             'estimated' => $this->estimated(),
             'actual' => $this->actual(),
-            'markupPercent' => (int) config('finance.markup_percent', 25),
+            'markupPercent' => (int) config('finance.markup_percent'),
             'error' => [
                 'code' => $this->generation->provider_error_code,
                 'message' => $this->generation->provider_error_message,

@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'markup_percent' => (int) env('CREDIT_MARKUP_PERCENT', 25),
+    'markup_percent' => 25,
 
     'charge_rounding' => 'ceil',
 
@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'signup_credits' => (int) env('CREDIT_SIGNUP_AMOUNT', 1_000),
+    'signup_credits' => 1_000,
 
     /*
     |--------------------------------------------------------------------------
@@ -44,7 +44,7 @@ return [
     |
     */
 
-    'low_balance_cents' => (int) env('CREDIT_LOW_BALANCE_THRESHOLD', 200),
+    'low_balance_cents' => 200,
 
     /*
     |--------------------------------------------------------------------------

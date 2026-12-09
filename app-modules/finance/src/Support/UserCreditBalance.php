@@ -101,6 +101,6 @@ final readonly class UserCreditBalance
 
     private function lowThreshold(): int
     {
-        return (int) config('finance.low_balance_cents', 200);
+        return (int) config('finance.low_balance_cents');
     }
 }
