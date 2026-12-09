@@ -3,6 +3,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        {{-- The one place a request that is not an Inertia visit can find the token. Inertia sends it
+             itself; the estimate card's fetch has to, and a page that left this out would fail with a
+             419 that looks nothing like what went wrong. --}}
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>

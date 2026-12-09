@@ -86,11 +86,8 @@ it('hands the generate page the options, the image cap and the provider it rende
     $this->actingAs(creditUser())
         ->get(route('generations.create'))
         ->assertOk()
-        // `false` is about the file, not the name: the app's inertia config insists page components
-        // exist, and `generate/Create.vue` is commit 19's work. The component name and every prop
-        // below are still asserted exactly as they will be once the page is there.
         ->assertInertia(fn (Assert $page) => $page
-            ->component('generate/Create', false)
+            ->component('generate/Create')
             ->where('provider', 'pixelforge')
             ->where('maxReferenceImages', 4)
             ->has('sizeOptions', 3)
@@ -100,6 +97,17 @@ it('hands the generate page the options, the image cap and the provider it rende
             ->where('qualityOptions.1.value', 'medium')
             ->where('qualityOptions.1.label', 'Medium'),
         );
+});
+
+it('puts a csrf token in the document, which is the only way a bare fetch can be authenticated', function () {
+    // The estimate card posts with `fetch`, not through Inertia, so nothing adds the header for it and
+    // the token has to be readable in the page. A missing tag would not surface as a broken estimate:
+    // every request would come back 419, which reads like a validation failure from the user's side.
+    $response = $this->actingAs(creditUser())->get(route('generations.create'));
+
+    preg_match('/name="csrf-token" content="([^"]*)"/', $response->getContent(), $matches);
+
+    expect($matches[1] ?? '')->not->toBe('')->toHaveLength(40);
 });
 
 it('writes the row, holds the worst case and sends the user to their history', function () {
