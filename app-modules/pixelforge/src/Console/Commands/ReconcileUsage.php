@@ -11,6 +11,7 @@ use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageDay;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
+use PromptEdit\Pixelforge\Support\Usage\UsageCheckRecorder;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Throwable;
 
@@ -23,9 +24,10 @@ use Throwable;
  * chose. Days are compared rather than totals because a drift of one day hidden against an
  * opposite drift on another still adds up to a clean summary - and that is the report that lies.
  *
- * The local side arrives through `ProvidesRecordedDailyCost`, so this command is written once: today
- * the binding has nothing recorded and says so, and when the ledger is bound the same run gains drift
- * numbers with no rewrite.
+ * The local side arrives through `ProvidesRecordedDailyCost`, so this command is written once: the
+ * generations module binds the ledger query and the run gains drift numbers with no rewrite here. What
+ * it prints is also kept, one row per day in `pixelforge_usage_checks`, so the comparison outlives the
+ * terminal it was read in - see {@see UsageCheckRecorder} for when a day is written and when it is not.
  */
 final class ReconcileUsage extends Command
 {
@@ -39,9 +41,9 @@ final class ReconcileUsage extends Command
     /**
      * The default window, in days, counting today.
      */
-    private const DEFAULT_DAYS = 30;
+    private const int DEFAULT_DAYS = 30;
 
-    public function handle(UsageHttpClient $usage, ProvidesRecordedDailyCost $recorded): int
+    public function handle(UsageHttpClient $usage, ProvidesRecordedDailyCost $recorded, UsageCheckRecorder $checks): int
     {
         try {
             $end = $this->day('end') ?? CarbonImmutable::now('UTC');
@@ -73,6 +75,13 @@ final class ReconcileUsage extends Command
         $hasRecords = $recordedDays !== [];
         $recordedNanodollars = (int) array_sum($recordedDays);
         $drift = $total->cost->toInt() - $recordedNanodollars;
+
+        // Only a run with two sides gets kept. A day written from the provider's numbers alone would say
+        // "recorded: 0", which is exactly the claim this command exists to withhold - and the report page
+        // reading it would show a drift of the whole day's bill on a window nobody reconciled.
+        if ($hasRecords) {
+            $checks($rows);
+        }
 
         if ($this->option('json')) {
             return $this->emitJson($start, $end, $total, $rows, $hasRecords, $recordedDays, $recordedNanodollars, $drift);
@@ -136,6 +145,10 @@ final class ReconcileUsage extends Command
     /**
      * One row per UTC day either side mentioned, provider order first.
      *
+     * A row carries the numbers as well as the money spelled out for a terminal, because the same diff is
+     * what gets kept in `pixelforge_usage_checks` - and recomputing it on the way to the table would put a
+     * second answer to "who is short?" next to the one being printed.
+     *
      * @param  array<string, int>  $recordedDays
      * @return list<array<string, mixed>>
      */
@@ -148,11 +161,18 @@ final class ReconcileUsage extends Command
             $date = $day->date?->format('Y-m-d') ?? '';
             $listed[$date] = true;
 
-            $rows[] = self::row($date, $day->generations, $day->cost->toInt(), $recordedDays[$date] ?? 0);
+            $rows[] = self::row(
+                $date,
+                $day->generations,
+                $day->cost->toInt(),
+                $recordedDays[$date] ?? 0,
+                $day->tokens,
+            );
         }
 
         // A day this installation charged for that the provider never billed appears nowhere in the
-        // provider's own rows, and is the loudest kind of drift there is.
+        // provider's own rows, and is the loudest kind of drift there is. No token counts, because the
+        // provider's silence is the finding - a zero-filled map would read as "billed, at no cost".
         foreach (array_diff_key($recordedDays, $listed) as $date => $nanodollars) {
             $rows[] = self::row((string) $date, 0, 0, $nanodollars);
         }
@@ -163,13 +183,23 @@ final class ReconcileUsage extends Command
     }
 
     /**
+     * @param  array<string, int>|null  $tokens
      * @return array<string, mixed>
      */
-    private static function row(string $date, int $generations, int $providerNanodollars, int $recordedNanodollars): array
-    {
+    private static function row(
+        string $date,
+        int $generations,
+        int $providerNanodollars,
+        int $recordedNanodollars,
+        ?array $tokens = null,
+    ): array {
         return [
             'date' => $date,
             'generations' => $generations,
+            'provider_tokens' => $tokens,
+            'provider_cost_nanodollars' => $providerNanodollars,
+            'recorded_cost_nanodollars' => $recordedNanodollars,
+            'drift_nanodollars' => $providerNanodollars - $recordedNanodollars,
             'provider_cost_usd' => NanoMoney::of($providerNanodollars)->toUsdString(9),
             'recorded_cost_usd' => NanoMoney::of($recordedNanodollars)->toUsdString(9),
             'drift_usd' => NanoMoney::of($providerNanodollars - $recordedNanodollars)->toUsdString(9),

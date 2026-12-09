@@ -20,3 +20,16 @@ Schedule::command('pixelforge:refresh-pricing')->everyTenMinutes()->withoutOverl
 // generation rather than one per generation. withoutOverlapping() because a run against a slow api can
 // outlast a minute, and two writers polling the same row is the race the locking inside it exists to avoid.
 Schedule::command('generations:sync-stale')->everyMinute()->withoutOverlapping();
+
+// The provider's bill is the one number here this app cannot recompute, and it arrives a day late, so the
+// comparison runs once daily, just after the UTC day has closed - and its findings land in
+// `pixelforge_usage_checks` for the admin spend report to read. `timezone('UTC')` is written down rather
+// than inherited: the window is a UTC day boundary everywhere else in this feature, and an APP_TIMEZONE
+// change must not silently shift when it is read. The `when()` guard is for the install that has no key
+// at all, which cannot read a bill and would otherwise log a "usage could not be read" failure every
+// night; a configured one still exits non-zero on drift, which is the point of a check.
+Schedule::command('pixelforge:reconcile-usage')
+    ->dailyAt('00:20')
+    ->timezone('UTC')
+    ->when(fn (): bool => filled(config('ai.providers.pixelforge.key')))
+    ->withoutOverlapping();
