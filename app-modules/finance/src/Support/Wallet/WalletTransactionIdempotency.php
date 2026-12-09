@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Finance\Support\Wallet;
 
 use App\Models\Transaction;
+use App\Scopes\Meta;
 use Bavix\Wallet\Enums\TransactionType;
 use Bavix\Wallet\Models\Wallet;
 use Closure;
@@ -19,8 +20,9 @@ use Illuminate\Support\Facades\Cache;
  * before the deposit/withdraw is attempted. Webhook redeliveries and retried
  * jobs then cost nothing.
  *
- * Queries go through App\Models\Transaction, so the same cast that reads the meta
- * column for the credits page is what understands `meta->idempotency_key` here.
+ * Queries go through App\Models\Transaction, so the value object that reads the meta
+ * column for the credits page is the shape the Meta scope matches idempotency_key
+ * against.
  */
 final readonly class WalletTransactionIdempotency
 {
@@ -76,10 +78,7 @@ final readonly class WalletTransactionIdempotency
     {
         return Transaction::query()
             ->whereBelongsTo($wallet, relationshipName: 'wallet')
-            ->where(
-                column: 'meta->idempotency_key',
-                operator: $idempotencyKey,
-            )
+            ->tap(new Meta('idempotency_key', $idempotencyKey))
             ->when(
                 $transactionType instanceof TransactionType,
                 callback: fn (Builder $query) => $query->where('type', $transactionType),

@@ -7,6 +7,7 @@ namespace PromptEdit\Finance\Support;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Scopes\Confirmed;
+use App\Scopes\Meta;
 use Bavix\Wallet\Models\Wallet;
 use Illuminate\Database\Eloquent\Builder;
 use PromptEdit\Finance\DataTransferObjects\CreditLedgerEntry;
@@ -21,8 +22,8 @@ use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
  * once, at construction, instead of into each method again.
  *
  * query() is the seam for anything not named here. It hands back an unscoped Builder
- * over the wallet's rows, so a caller can tap(new Confirmed), add a type or count
- * without this class growing a method per report.
+ * over the wallet's rows, so a caller can tap(new Confirmed), filter a meta key through
+ * tap(new Meta(...)) or count without this class growing a method per report.
  */
 final readonly class UserCreditLedger
 {
@@ -91,7 +92,7 @@ final readonly class UserCreditLedger
     {
         return $this->query()
             ->tap(new Confirmed)
-            ->where('meta->type', $type->value)
+            ->tap(new Meta('type', $type))
             ->sum('amount');
     }
 }
