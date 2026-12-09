@@ -1,0 +1,26 @@
+{
+    "id": "gen_01JC2ZBF5T8V0M3H7X5T9R2B1L",
+    "object": "generation",
+    "status": "failed",
+    "prompt": "A lighthouse on a cliff at dawn, oil painting [fail]",
+    "size": "1024x1024",
+    "quality": "medium",
+    "reference_images": [],
+    "metadata": {},
+    "image_url": null,
+    "image_url_expires_at": null,
+    "usage": null,
+    "rates": {
+        "input_text_tokens": "5.00",
+        "input_image_tokens": "10.00",
+        "output_tokens": "40.00",
+        "reasoning_tokens": "12.50"
+    },
+    "error": {
+        "code": "internal_error",
+        "message": "Something went wrong on our side while generating. You were not charged; please retry."
+    },
+    "created_at": "2026-11-04T15:00:00Z",
+    "started_at": "2026-11-04T15:00:02Z",
+    "completed_at": "2026-11-04T15:00:19Z"
+}

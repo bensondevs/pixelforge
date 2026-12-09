@@ -7,6 +7,9 @@
 	"require": {
 		"php": "^8.3",
 		"bensondevs/supercharged-enums": "^0.2.0",
+		"illuminate/database": "^13.0",
+		"illuminate/http": "^13.0",
+		"illuminate/support": "^13.0",
 		"laravel/ai": "^1.6",
 		"promptedit/finance": "*"
 	},

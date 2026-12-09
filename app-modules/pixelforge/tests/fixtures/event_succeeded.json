@@ -1,0 +1,40 @@
+{
+    "id": "evt_01JC2Z9B7K2M4P6R8T0V3X5Z7A",
+    "object": "event",
+    "type": "generation.succeeded",
+    "created_at": "2026-11-04T14:03:29Z",
+    "data": {
+        "object": {
+            "id": "gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K",
+            "object": "generation",
+            "status": "succeeded",
+            "prompt": "A lighthouse on a cliff at dawn, oil painting",
+            "size": "1536x1024",
+            "quality": "high",
+            "reference_images": ["https://example.com/style.png"],
+            "metadata": {
+                "app_generation_uuid": "7d0e4b3c-5a1f-4e2b-9c8d-1a2b3c4d5e6f",
+                "user_id": "42"
+            },
+            "image_url": "https://pixelforge.promptedit.dev/images/gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K.png?expires=1762351409&signature=abc123",
+            "image_url_expires_at": "2026-11-05T14:03:29Z",
+            "usage": {
+                "input_text_tokens": 12,
+                "input_image_tokens": 765,
+                "output_tokens": 6450,
+                "reasoning_tokens": 3184,
+                "total_tokens": 10411
+            },
+            "rates": {
+                "input_text_tokens": "5.00",
+                "input_image_tokens": "10.00",
+                "output_tokens": "40.00",
+                "reasoning_tokens": "12.50"
+            },
+            "error": null,
+            "created_at": "2026-11-04T14:03:11Z",
+            "started_at": "2026-11-04T14:03:13Z",
+            "completed_at": "2026-11-04T14:03:29Z"
+        }
+    }
+}
