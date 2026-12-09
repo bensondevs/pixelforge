@@ -1,0 +1,412 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PromptEdit\Generations\Tests\Feature\Jobs;
+
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
+use PromptEdit\Finance\Actions\Wallet\HoldCredits;
+use PromptEdit\Finance\Tests\Feature\CreditIntegrityTestCase;
+use PromptEdit\Finance\Tests\Support\CreditFixture;
+use PromptEdit\Generations\Enums\GenerationStatus;
+use PromptEdit\Generations\Jobs\SubmitGenerationToProvider;
+use PromptEdit\Generations\Models\Generation;
+use PromptEdit\Generations\Support\GenerationStateRecorder;
+use PromptEdit\Generations\Support\ImageGenerationRequest;
+use PromptEdit\Generations\Tests\Support\GenerationPayload;
+use PromptEdit\Pixelforge\Exceptions\Generation\IdempotencyReused;
+
+uses(CreditIntegrityTestCase::class);
+
+/**
+ * The only place this app spends money it has not yet been allowed to spend.
+ *
+ * A queued submission is the risky half of the lifecycle: the hold is already taken, the provider has
+ * not yet answered, and the job will run again on its own if anything goes wrong. So the rules here are
+ * all about not asking twice - the SDK call happens behind an account-wide lock because Pixelforge
+ * throttles by key rather than by worker, every request carries the row's own idempotency key, and a
+ * row that has already finished is never resubmitted at all.
+ *
+ * Retry advice comes from the provider rather than from guesswork: a `Retry-After` longer than the local
+ * curve is honoured, a shorter one is raised to the curve, and neither ever parks a worker for more than
+ * a minute. Anything permanent fails on the first attempt instead of holding credits for five.
+ */
+beforeEach(function () {
+    config()->set('ai.providers.pixelforge', [
+        'driver' => 'pixelforge',
+        'key' => 'pk_test_0123456789abcdef',
+        'url' => 'https://pixelforge.test/v1',
+        'webhook_secret' => 'whsec_test_0123456789abcdef',
+        'model' => 'pixelforge-image-1',
+    ]);
+
+    // The gateway's wait loop would otherwise sleep for real between looks.
+    Sleep::fake();
+});
+
+function pngBytes(): string
+{
+    return "\x89PNG\r\n\x1a\n" . str_repeat('p', 24);
+}
+
+/**
+ * A row whose hold is real money, which is the only state a submission can legitimately be retried from.
+ */
+function heldRow(User $user, array $overrides = []): Generation
+{
+    $generation = Generation::factory()->for($user, 'user')->create([
+        'provider_generation_id' => null,
+        'estimated_charged_cents' => 16,
+        'max_charged_cents' => 16,
+        'hold_cents' => 16,
+        ...$overrides,
+    ]);
+
+    app(HoldCredits::class)($user, 16, "{$generation->uuid}:hold", $generation->getKey());
+
+    return $generation;
+}
+
+function jobFor(Generation $generation, int $attempt = 1): SubmitGenerationToProvider
+{
+    $job = new SubmitGenerationToProvider($generation);
+
+    $job->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    return $job;
+}
+
+function perform(SubmitGenerationToProvider $job): void
+{
+    $job->handle(app(ImageGenerationRequest::class), app(GenerationStateRecorder::class));
+}
+
+/**
+ * A scripted Pixelforge: the submit accepts (or refuses with $refusal), every poll walks $poll, and the
+ * signed url serves a few bytes of png.
+ *
+ * The metadata is echoed back the way the provider does, because that is how a row whose submit
+ * response was lost still resolves to itself.
+ *
+ * @param  list<string>  $poll
+ * @param  array{status: int, body: array<string, mixed>, headers?: array<string, string>}|null  $refusal
+ * @param  array<string, mixed>  $metadata
+ */
+function providerApi(array $poll = ['succeeded'], ?array $refusal = null, array $metadata = [], string $image = 'png'): Closure
+{
+    return function (Request $request) use ($poll, $refusal, $metadata, $image) {
+        static $look = 0;
+
+        $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+        if ($request->method() === 'POST' && str_ends_with($path, '/generations')) {
+            if ($refusal !== null) {
+                return Http::response($refusal['body'], $refusal['status'], $refusal['headers'] ?? []);
+            }
+
+            return Http::response(GenerationPayload::queued(['metadata' => $metadata]), 202);
+        }
+
+        if (str_contains($path, '/images/')) {
+            return $image === 'png'
+                ? Http::response(pngBytes(), 200, ['Content-Type' => 'image/png'])
+                : Http::response('the link has expired', 404);
+        }
+
+        $state = $poll[min($look, count($poll) - 1)];
+        $look++;
+
+        return Http::response(GenerationPayload::{$state}(['metadata' => $metadata]), 200);
+    };
+}
+
+it('submits through the sdk and records the answer on the row it was held for', function () {
+    $generation = heldRow($user = $this->fundedUser(1_000));
+
+    Http::fake(providerApi(metadata: ['app_generation_uuid' => $generation->uuid]));
+
+    perform(jobFor($generation));
+
+    $fresh = $generation->fresh();
+
+    expect($fresh?->status)->toBe(GenerationStatus::Succeeded)
+        ->and($fresh?->provider_generation_id)->toBe(GenerationPayload::PROVIDER_GENERATION_ID)
+        ->and($fresh?->usage)->toBe(GenerationPayload::succeeded()['usage'])
+        ->and($fresh?->rates)->toBe(GenerationPayload::RATES)
+        ->and($fresh?->image_url)->toBe(GenerationPayload::imageUrl());
+
+    // Nothing is charged here: the hold stays until the settle path reads the provider's own numbers.
+    $this->assertSame(984, CreditFixture::availableCents($user));
+
+    Http::assertSent(function (Request $request) use ($generation): bool {
+        if ($request->method() !== 'POST') {
+            return true;
+        }
+
+        return $request->url() === 'https://pixelforge.test/v1/generations'
+            && $request->data() === [
+                'prompt' => $generation->prompt,
+                'size' => '1024x1024',
+                'quality' => 'medium',
+                'metadata' => [
+                    'app_generation_uuid' => $generation->uuid,
+                    'user_id' => (string) $generation->user_id,
+                ],
+            ]
+            && $request->header('Idempotency-Key') === [$generation->idempotency_key];
+    });
+});
+
+it('keeps the row tied to one attempt by sending the uuid the provider will echo back', function () {
+    $generation = heldRow($this->fundedUser(1_000), ['provider_generation_id' => null]);
+
+    // The submit answer is never seen - the poll that ends the wait is what carries the metadata, and
+    // it is the only reason a row with no provider id can still be identified.
+    Http::fake(providerApi(['queued', 'succeeded'], metadata: ['app_generation_uuid' => $generation->uuid]));
+
+    perform(jobFor($generation));
+
+    Sleep::assertSleptTimes(1);
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->fresh()?->provider_generation_id)->toBe(GenerationPayload::PROVIDER_GENERATION_ID);
+});
+
+it('holds the account-wide create lock while a generation is in flight', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+    $lockWasHeld = null;
+
+    Http::fake(function (Request $request) use (&$lockWasHeld) {
+        if ($request->method() === 'POST') {
+            // A second worker could not get in here, so it is the job that owns the lock.
+            $lockWasHeld = ! Cache::lock('pixelforge:create', 5)->get();
+        }
+
+        return providerApi()($request);
+    });
+
+    perform(jobFor($generation));
+
+    expect($lockWasHeld)->toBeTrue()
+        ->and(Cache::lock('pixelforge:create', 5)->get())->toBeTrue();
+});
+
+it('waits out the interval the provider asked for rather than the local curve', function () {
+    $generation = heldRow($user = $this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 429,
+        'body' => GenerationPayload::error('rate_limit_error', 'rate_limit_exceeded', 'Too many requests. Please retry later.'),
+        'headers' => ['Retry-After' => '30'],
+    ]));
+
+    $job = jobFor($generation);
+    perform($job);
+
+    // Retried, not failed: the row is still owed an answer and the hold is still owed to somebody.
+    $job->assertReleased(30)->assertNotFailed();
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Submitting)
+        ->and($generation->fresh()?->event_sequence)->toBe(0);
+
+    $this->assertSame(984, CreditFixture::availableCents($user));
+});
+
+it('raises a wait the provider made too short to the local curve', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 503,
+        'body' => GenerationPayload::error('api_error', 'overloaded', 'The service is temporarily overloaded.'),
+        'headers' => ['Retry-After' => '1'],
+    ]));
+
+    $job = jobFor($generation, attempt: 4);
+    perform($job);
+
+    $job->assertReleased(16);
+});
+
+it('falls back to the curve when a throttle carries no number at all', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 429,
+        'body' => GenerationPayload::error('rate_limit_error', 'rate_limit_exceeded', 'Too many requests. Please retry later.'),
+    ]));
+
+    $job = jobFor($generation, attempt: 3);
+    perform($job);
+
+    $job->assertReleased(8);
+});
+
+it('never parks a worker on a wait longer than a minute', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 429,
+        'body' => GenerationPayload::error('rate_limit_error', 'daily_limit_exceeded', 'Daily limit reached.'),
+        'headers' => ['Retry-After' => '86400'],
+    ]));
+
+    $job = jobFor($generation);
+    perform($job);
+
+    // A day-long header is the provider's answer, not ours: the row stays held and the schedule keeps
+    // trying, which is what lets a quota reset pick the generation up instead of losing it.
+    $job->assertReleased(60);
+});
+
+it('retries a submission that never got an answer five times on a bounded curve', function () {
+    $job = jobFor(heldRow($this->fundedUser(1_000)));
+
+    expect($job->tries)->toBe(5)
+        ->and($job->backoff())->toBe([2, 4, 8, 16, 32]);
+});
+
+it('treats a reused idempotency key as a replay of the generation it already paid for', function () {
+    $generation = heldRow($this->fundedUser(1_000), [
+        'provider_generation_id' => GenerationPayload::PROVIDER_GENERATION_ID,
+        'status' => GenerationStatus::Queued,
+    ]);
+
+    Http::fake(providerApi(
+        ['succeeded'],
+        refusal: [
+            'status' => 409,
+            'body' => GenerationPayload::error('invalid_request_error', 'idempotency_key_reused', 'This idempotency key was already used with a different body.'),
+        ],
+        metadata: ['app_generation_uuid' => $generation->uuid],
+    ));
+
+    $job = jobFor($generation, attempt: 3);
+    perform($job);
+
+    // Success without a second charge: the answer came from a GET, and the row moved on.
+    $job->assertNotReleased()->assertNotFailed();
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Succeeded);
+
+    Http::assertSentCount(2);
+});
+
+it('fails a replay it cannot resolve, because a second submit would be a second charge', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 409,
+        'body' => GenerationPayload::error('invalid_request_error', 'idempotency_key_reused', 'This idempotency key was already used with a different body.'),
+    ]));
+
+    $job = jobFor($generation);
+    perform($job);
+
+    // No provider id on the row and no way to ask for it: the only safe answer is to stop and let a
+    // human decide, never to submit again under a new key.
+    $job->assertFailedWith(IdempotencyReused::class)->assertNotReleased();
+
+    Http::assertSentCount(1);
+
+    $job->failed(new IdempotencyReused('replayed', 409));
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Failed);
+});
+
+it('does not resubmit a generation that has already finished', function () {
+    $generation = heldRow($this->fundedUser(1_000), ['status' => GenerationStatus::Succeeded]);
+
+    Http::fake(providerApi());
+
+    perform(jobFor($generation));
+
+    // The money question this answers: a webhook settled this row while the job sat in the queue, and
+    // submitting again would bill the user for a picture they already have.
+    Http::assertNothingSent();
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Succeeded);
+});
+
+it('refuses to retry a request Pixelforge turned down for a reason that will not change', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(refusal: [
+        'status' => 422,
+        'body' => GenerationPayload::error('invalid_request_error', 'validation_failed', 'Invalid model for this account.'),
+    ]));
+
+    $job = jobFor($generation);
+    perform($job);
+
+    $job->assertFailed()->assertNotReleased();
+
+    Http::assertSentCount(1);
+});
+
+it('records the failure the provider reported instead of trying the prompt again', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(providerApi(['failed'], metadata: ['app_generation_uuid' => $generation->uuid]));
+
+    $job = jobFor($generation);
+    perform($job);
+
+    $job->assertNotReleased()->assertNotFailed();
+
+    $fresh = $generation->fresh();
+
+    expect($fresh?->status)->toBe(GenerationStatus::Failed)
+        ->and($fresh?->provider_error_code)->toBe('internal_error')
+        ->and($fresh?->provider_generation_id)->toBe(GenerationPayload::PROVIDER_GENERATION_ID);
+});
+
+it('lets a transport failure bubble so the worker applies its own backoff', function () {
+    $generation = heldRow($this->fundedUser(1_000));
+
+    Http::fake(fn () => throw new ConnectionException);
+
+    $job = jobFor($generation);
+
+    expect(fn () => perform($job))->toThrow(ProviderConnectionException::class);
+
+    $job->assertNotReleased()->assertNotFailed();
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Submitting);
+});
+
+it('gives the credits back when the submission is finished failing', function () {
+    $generation = heldRow($user = $this->fundedUser(1_000));
+
+    $job = jobFor($generation);
+    $job->failed(new ConnectionException('Pixelforge never answered'));
+
+    $fresh = $generation->fresh();
+
+    expect($fresh?->status)->toBe(GenerationStatus::Failed)
+        ->and($fresh?->provider_error_code)->toBe('submission_failed')
+        ->and($fresh?->hold_released_at)->not->toBeNull()
+        ->and($fresh?->charged_cents)->toBeNull();
+
+    // The refund is the point: five failed attempts must not leave a user paying for nothing.
+    $this->assertSame(1_000, CreditFixture::availableCents($user));
+    $this->assertSame([['top_up', 1_000], ['hold', -16], ['hold_release', 16]], CreditFixture::ledger($user));
+});
+
+it('says nothing about a row that somebody else already settled', function () {
+    $generation = heldRow($user = $this->fundedUser(1_000), ['status' => GenerationStatus::Succeeded]);
+
+    jobFor($generation)->failed(new ConnectionException('Pixelforge never answered'));
+
+    expect($generation->fresh()?->status)->toBe(GenerationStatus::Succeeded);
+
+    $this->assertSame(984, CreditFixture::availableCents($user));
+    $this->assertSame([['top_up', 1_000], ['hold', -16]], CreditFixture::ledger($user));
+});
