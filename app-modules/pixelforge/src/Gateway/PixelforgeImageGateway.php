@@ -164,7 +164,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     private function download(Generation $generation, string $providerName): string
     {
         try {
-            return $this->generations->download((string) $generation->imageUrl);
+            return $this->generations->download(imageUrl: $generation->imageUrl);
         } catch (AiException | RequestException $failure) {
             throw ProviderConnectionException::forProvider($providerName, 0, $failure);
         }
@@ -227,7 +227,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         return (string) Str::uuid();
     }
 
-    /**
+    /**(string)
      * A local refusal that reads like the provider's own 422, because it is the same complaint.
      */
     private static function refused(string $param, string $reason): ValidationFailed

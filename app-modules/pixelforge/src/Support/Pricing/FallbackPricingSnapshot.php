@@ -22,11 +22,11 @@ use Throwable;
  * the scheduled refresh would publish this floor over the provider's last good table every time the
  * endpoint had a bad minute, and an outage would look like a price change in the next invoice.
  */
-final class FallbackPricingSnapshot implements ProvidesPricingSnapshot
+final readonly class FallbackPricingSnapshot implements ProvidesPricingSnapshot
 {
     public function __construct(
-        private readonly ProvidesPricingSnapshot $primary,
-        private readonly ProvidesPricingSnapshot $floor,
+        private ProvidesPricingSnapshot $primary,
+        private ProvidesPricingSnapshot $floor,
     ) {}
 
     /**

@@ -30,6 +30,8 @@ final class PricingHttpClient extends AbstractHttpClient
             uri: 'pricing',
         );
 
-        return PriceTable::fromPayload($this->json($response));
+        $payload = $this->json($response);
+
+        return PriceTable::fromPayload($payload);
     }
 }

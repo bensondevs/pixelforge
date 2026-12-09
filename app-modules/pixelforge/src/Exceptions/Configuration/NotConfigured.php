@@ -22,7 +22,7 @@ final class NotConfigured extends ProviderException
      *
      * @var array<string, string>
      */
-    private const ENV_VARS = [
+    private const array ENV_VARS = [
         'key' => 'PIXELFORGE_API_KEY',
         'url' => 'PIXELFORGE_BASE_URL',
         'webhook_secret' => 'PIXELFORGE_WEBHOOK_SECRET',

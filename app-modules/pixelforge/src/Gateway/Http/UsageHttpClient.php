@@ -29,6 +29,7 @@ final class UsageHttpClient extends AbstractHttpClient
     {
         $start = $from->timezone('UTC')->startOfDay();
         $end = $to->timezone('UTC')->startOfDay();
+
         $days = (int) floor($start->diffInDays($end)) + 1;
 
         if ($days < 1 || $days > $this->config->maxUsageDays()) {
@@ -39,12 +40,16 @@ final class UsageHttpClient extends AbstractHttpClient
             kind: OutboundKind::Usage,
             method: 'GET',
             uri: 'usage',
-            options: ['query' => [
-                'start_date' => $start->toDateString(),
-                'end_date' => $end->toDateString(),
-            ]],
+            options: [
+                'query' => [
+                    'start_date' => $start->toDateString(),
+                    'end_date' => $end->toDateString(),
+                ],
+            ],
         );
 
-        return UsageReport::fromPayload($this->json($response));
+        $payload = $this->json($response);
+
+        return UsageReport::fromPayload($payload);
     }
 }
