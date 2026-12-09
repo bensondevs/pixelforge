@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Tests\Support;
 
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Response;
 use RuntimeException;
 
 /**
@@ -40,5 +42,17 @@ final class PixelforgeFixture
         }
 
         return (string) file_get_contents($path);
+    }
+
+    /**
+     * A fixture as the response object a client would have received.
+     *
+     * `Http::response()` hands back a promise in Laravel 13 - right for a fake, wrong for the
+     * recorder, which is called with the concrete response. Building it here keeps that difference
+     * in one place instead of in every test that wants a row recorded.
+     */
+    public static function response(string $body, int $status = 200, array $headers = []): Response
+    {
+        return new Response(Factory::psr7Response($body, $status, $headers));
     }
 }
