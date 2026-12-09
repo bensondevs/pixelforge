@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
 
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Pixelforge\DataTransferObjects\PixelforgePriceTable;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 

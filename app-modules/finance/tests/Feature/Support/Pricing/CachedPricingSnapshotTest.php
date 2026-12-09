@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Feature;
+namespace PromptEdit\Finance\Tests\Feature\Support\Pricing;
 
 use InvalidArgumentException;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\CachedPricingSnapshot;
-use PromptEdit\Finance\Support\ConfigPricingSnapshot;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\ConfigPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Finance\Tests\Support\PricingFixture;
 use RuntimeException;
 use Tests\TestCase;

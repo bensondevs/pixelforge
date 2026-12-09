@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Unit\Support;
+namespace PromptEdit\Finance\Tests\Unit\Support\Pricing;
 
 use PromptEdit\Finance\Support\Money\NanoMoney;
-use PromptEdit\Finance\Support\TokenPricer;
+use PromptEdit\Finance\Support\Pricing\TokenPricer;
 
 /**
  * The numbers below come straight from the Pixelforge docs: the per-1M rates,

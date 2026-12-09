@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Support;
+namespace PromptEdit\Finance\Support\Pricing;
 
 use Illuminate\Support\Facades\Cache;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;

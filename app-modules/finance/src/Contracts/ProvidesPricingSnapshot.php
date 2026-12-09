@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Contracts;
 
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 
 /**
  * Where the money module gets the provider's price list.

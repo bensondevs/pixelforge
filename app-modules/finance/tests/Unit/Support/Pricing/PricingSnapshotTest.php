@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Unit\Support;
+namespace PromptEdit\Finance\Tests\Unit\Support\Pricing;
 
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Finance\Tests\Support\PricingFixture;
 
 /**

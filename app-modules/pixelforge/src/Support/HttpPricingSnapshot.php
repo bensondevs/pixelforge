@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Support;
 
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 
 /**

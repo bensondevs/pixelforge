@@ -7,8 +7,8 @@ namespace PromptEdit\Finance\Providers;
 use Illuminate\Support\ServiceProvider;
 use PromptEdit\Finance\Console\Commands\VerifyCreditIntegrity;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\ConfigPricingSnapshot;
-use PromptEdit\Finance\Support\PriceEstimator;
+use PromptEdit\Finance\Support\Pricing\ConfigPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PriceEstimator;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
 

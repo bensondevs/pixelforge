@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\DataTransferObjects;
 
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 
 /**
  * The `GET /v1/pricing` document, kept exactly as published.

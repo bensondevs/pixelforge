@@ -6,7 +6,7 @@ namespace PromptEdit\Finance\DataTransferObjects;
 
 use PromptEdit\Finance\Support\Money\CreditFormatter;
 use PromptEdit\Finance\Support\Money\NanoMoney;
-use PromptEdit\Finance\Support\PriceEstimator;
+use PromptEdit\Finance\Support\Pricing\PriceEstimator;
 
 /**
  * What a generation that has not been submitted yet would cost.

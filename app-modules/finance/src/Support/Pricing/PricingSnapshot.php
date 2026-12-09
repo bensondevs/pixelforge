@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Support;
+namespace PromptEdit\Finance\Support\Pricing;
 
 use InvalidArgumentException;
 

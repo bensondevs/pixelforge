@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Console\Commands;
 
 use Illuminate\Console\Command;
-use PromptEdit\Finance\Support\CachedPricingSnapshot;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use Throwable;
 
 /**

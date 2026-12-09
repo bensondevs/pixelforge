@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Contracts\Providers\ImageProvider;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\CachedPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;

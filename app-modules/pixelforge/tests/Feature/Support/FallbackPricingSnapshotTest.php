@@ -6,8 +6,8 @@ namespace PromptEdit\Pixelforge\Tests\Feature\Support;
 
 use Illuminate\Support\Facades\Log;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\ConfigPricingSnapshot;
-use PromptEdit\Finance\Support\PricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\ConfigPricingSnapshot;
+use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
 use PromptEdit\Pixelforge\Support\FallbackPricingSnapshot;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
