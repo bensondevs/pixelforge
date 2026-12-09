@@ -19,7 +19,8 @@ use PromptEdit\Generations\Models\Generation;
  * be able to promote the person using it.
  */
 beforeEach(function () {
-    // admin/SpendReport.vue is commit 22's work; the props are what is pinned here.
+    // The suite has no built vite manifest, so blade cannot resolve the page's assets. The page itself
+    // is asserted by path below, which is what pins these props to `admin/SpendReport.vue`.
     $this->withoutVite();
 });
 
@@ -51,7 +52,7 @@ it('totals what this app charged against what the provider cost, per UTC day', f
         ->get(route('admin.report'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/SpendReport', false)
+            ->component('admin/SpendReport')
             ->has('days', 2)
             ->where('days.0.date', $today->subDay()->format('Y-m-d'))
             ->where('days.0.generations', 1)

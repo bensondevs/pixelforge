@@ -127,6 +127,41 @@ export type PriceEstimate = {
 };
 
 /**
+ * One row of the admin spend report's money, key for key with `DailySpendReport::money()`.
+ *
+ * The same two money spellings as everywhere else: cents for `charged`/`profit`, formatted by
+ * `CreditFormatter` with the sign in front of the currency (minus 3 cents prints as a leading minus
+ * and a dollar amount), and raw nanodollars for the provider cost, printed as the nine-decimal string `NanoMoney::toUsdString(9)` produces - no sign,
+ * no grouping, because it is a transcription of what the provider billed rather than a wallet amount.
+ *
+ * `profitCents` is the window's charge minus the window's cost rounded up as a whole, so it can differ
+ * by a cent from the same arithmetic done per row on purpose: rounding every row up before adding would
+ * claim this app made less than it did.
+ */
+export type SpendTotals = {
+    generations: number;
+    chargedCents: number;
+    charged: string;
+    providerCostNanodollars: number;
+    providerCostUsd: string;
+    profitCents: number;
+    profit: string;
+};
+
+/**
+ * A day of that report. `date` is the UTC calendar day as `Y-m-d`, which is a bucket label rather than
+ * an instant - parsing it into a Date would move rows across a midnight the query never crossed.
+ */
+export type SpendDay = SpendTotals & { date: string };
+
+/** The same money grouped by the account that spent it, biggest bill first. */
+export type SpendUser = SpendTotals & {
+    id: number;
+    name: string;
+    email: string;
+};
+
+/**
  * A `Select` option built from an enum: `value` is what gets posted, `label` what gets read.
  */
 export type Option<T extends string = string> = {
