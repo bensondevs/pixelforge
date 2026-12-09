@@ -21,7 +21,7 @@ final readonly class ProvisionCreditWallet
 {
     public function __invoke(User $user): Wallet
     {
-        $slug = CreditWalletSlug::Credits->getKey();
+        $slug = CreditWalletSlug::Credits->value;
 
         $existing = $user->getWallet($slug);
 

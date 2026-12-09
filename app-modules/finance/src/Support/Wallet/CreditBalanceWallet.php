@@ -24,7 +24,7 @@ final readonly class CreditBalanceWallet
 
     public static function slug(): string
     {
-        return CreditWalletSlug::Credits->getKey();
+        return CreditWalletSlug::Credits->value;
     }
 
     public function wallet(User $user): Wallet
