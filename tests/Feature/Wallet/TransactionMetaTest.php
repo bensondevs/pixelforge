@@ -1,17 +1,10 @@
 <?php
 
-namespace Tests\Feature\Wallet;
-
 use App\Models\Transaction;
 use App\Models\TransactionMeta;
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\Test;
 use PromptEdit\Finance\Actions\Wallet\HoldCredits;
-use PromptEdit\Finance\Actions\Wallet\TopUpCredits;
 use PromptEdit\Finance\Enums\CreditTransactionType;
-use Tests\TestCase;
 
 /**
  * The ledger's meta column carries the business reason for a movement, and every
@@ -19,130 +12,100 @@ use Tests\TestCase;
  * caller writes $transaction->meta->type and gets the enum back, while the column
  * itself keeps the exact JSON shape the idempotency lookup queries against.
  */
-class TransactionMetaTest extends TestCase
-{
-    use RefreshDatabase;
+it('a wallet write hands back the app transaction model', function () {
+    $user = creditUser();
 
-    private function user(int $balanceCents = 1_000): User
-    {
-        $user = User::factory()->create();
+    $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
 
-        if ($balanceCents > 0) {
-            app(TopUpCredits::class)($user, $balanceCents, "purchase:{$user->id}");
-        }
+    $this->assertInstanceOf(Transaction::class, $hold);
+    $this->assertSame(CreditTransactionType::Hold, $hold->meta->type);
+    $this->assertSame('gen-1:hold', $hold->meta->idempotencyKey);
+    $this->assertSame(12, $hold->meta->generationId);
+    $this->assertNull($hold->meta->description);
+});
 
-        return $user;
-    }
+it('keys the model does not know about stay reachable', function () {
+    $user = creditUser();
 
-    #[Test]
-    public function a_wallet_write_hands_back_the_app_transaction_model(): void
-    {
-        $user = $this->user();
+    $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', extraMeta: ['provider' => 'pixelforge']);
 
-        $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
+    $this->assertSame('pixelforge', $hold->meta->get('provider'));
+    $this->assertTrue($hold->meta->has('provider'));
+    $this->assertNull($hold->meta->get('nothing'));
+    $this->assertSame('fallback', $hold->meta->get('nothing', 'fallback'));
+    $this->assertSame(['provider' => 'pixelforge'], $hold->meta->extra);
+});
 
-        $this->assertInstanceOf(Transaction::class, $hold);
-        $this->assertSame(CreditTransactionType::Hold, $hold->meta->type);
-        $this->assertSame('gen-1:hold', $hold->meta->idempotencyKey);
-        $this->assertSame(12, $hold->meta->generationId);
-        $this->assertNull($hold->meta->description);
-    }
+it('a row without meta reads as an empty shape instead of null', function () {
+    $user = creditUser();
+    $wallet = $user->fresh()->getWallet('credits');
 
-    #[Test]
-    public function keys_the_model_does_not_know_about_stay_reachable(): void
-    {
-        $user = $this->user();
+    DB::table('transactions')->insert([
+        'uuid' => 'raw-row-without-meta',
+        'payable_type' => $wallet->getMorphClass(),
+        'payable_id' => $wallet->getKey(),
+        'wallet_id' => $wallet->getKey(),
+        'type' => 'deposit',
+        'amount' => 5,
+        'confirmed' => true,
+        'meta' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
-        $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', extraMeta: ['provider' => 'pixelforge']);
+    $transaction = Transaction::query()->where('uuid', 'raw-row-without-meta')->firstOrFail();
 
-        $this->assertSame('pixelforge', $hold->meta->get('provider'));
-        $this->assertTrue($hold->meta->has('provider'));
-        $this->assertNull($hold->meta->get('nothing'));
-        $this->assertSame('fallback', $hold->meta->get('nothing', 'fallback'));
-        $this->assertSame(['provider' => 'pixelforge'], $hold->meta->extra);
-    }
+    $this->assertInstanceOf(TransactionMeta::class, $transaction->meta);
+    $this->assertNull($transaction->meta->type);
+    $this->assertNull($transaction->meta->idempotencyKey);
+    $this->assertSame([], $transaction->meta->toArray());
+});
 
-    #[Test]
-    public function a_row_without_meta_reads_as_an_empty_shape_instead_of_null(): void
-    {
-        $user = $this->user();
-        $wallet = $user->fresh()->getWallet('credits');
+it('writing an array persists the column bavix queries against', function () {
+    $user = creditUser();
 
-        DB::table('transactions')->insert([
-            'uuid' => 'raw-row-without-meta',
-            'payable_type' => $wallet->getMorphClass(),
-            'payable_id' => $wallet->getKey(),
-            'wallet_id' => $wallet->getKey(),
-            'type' => 'deposit',
-            'amount' => 5,
-            'confirmed' => true,
-            'meta' => null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+    $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
+    $this->assertInstanceOf(Transaction::class, $hold);
 
-        $transaction = Transaction::query()->where('uuid', 'raw-row-without-meta')->firstOrFail();
+    $hold->meta = ['type' => 'capture', 'generation_id' => 12, 'whatever' => 'x'];
+    $hold->save();
 
-        $this->assertInstanceOf(TransactionMeta::class, $transaction->meta);
-        $this->assertNull($transaction->meta->type);
-        $this->assertNull($transaction->meta->idempotencyKey);
-        $this->assertSame([], $transaction->meta->toArray());
-    }
+    $fresh = Transaction::query()->whereKey($hold->getKey())->firstOrFail();
 
-    #[Test]
-    public function writing_an_array_persists_the_column_bavix_queries_against(): void
-    {
-        $user = $this->user();
+    $this->assertSame(CreditTransactionType::Capture, $fresh->meta->type);
+    $this->assertSame(12, $fresh->meta->generationId);
+    $this->assertSame(['whatever' => 'x'], $fresh->meta->extra);
 
-        $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
-        $this->assertInstanceOf(Transaction::class, $hold);
+    $stored = DB::table('transactions')->where('id', $hold->getKey())->value('meta');
 
-        $hold->meta = ['type' => 'capture', 'generation_id' => 12, 'whatever' => 'x'];
-        $hold->save();
+    $this->assertIsString($stored);
+    $this->assertSame('capture', json_decode((string) $stored, true, flags: JSON_THROW_ON_ERROR)['type']);
+});
 
-        $fresh = Transaction::query()->whereKey($hold->getKey())->firstOrFail();
+it('the serialised shape is the snake case one the ledger pages expect', function () {
+    $user = creditUser();
 
-        $this->assertSame(CreditTransactionType::Capture, $fresh->meta->type);
-        $this->assertSame(12, $fresh->meta->generationId);
-        $this->assertSame(['whatever' => 'x'], $fresh->meta->extra);
+    $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
+    $this->assertInstanceOf(Transaction::class, $hold);
 
-        $stored = DB::table('transactions')->where('id', $hold->getKey())->value('meta');
+    $this->assertSame([
+        'type' => 'hold',
+        'idempotency_key' => 'gen-1:hold',
+        'generation_id' => 12,
+    ], $hold->meta->toArray());
+    $this->assertSame('hold', json_decode($hold->toJson(), true, flags: JSON_THROW_ON_ERROR)['meta']['type']);
+});
 
-        $this->assertIsString($stored);
-        $this->assertSame('capture', json_decode((string) $stored, true, flags: JSON_THROW_ON_ERROR)['type']);
-    }
+it('meta written by the bulk insert path is read from its json string', function () {
+    $meta = TransactionMeta::fromRaw('{"type":"top_up","idempotency_key":"purchase:1"}');
 
-    #[Test]
-    public function the_serialised_shape_is_the_snake_case_one_the_ledger_pages_expect(): void
-    {
-        $user = $this->user();
+    $this->assertSame(CreditTransactionType::TopUp, $meta->type);
+    $this->assertSame('purchase:1', $meta->idempotencyKey);
+});
 
-        $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12);
-        $this->assertInstanceOf(Transaction::class, $hold);
-
-        $this->assertSame([
-            'type' => 'hold',
-            'idempotency_key' => 'gen-1:hold',
-            'generation_id' => 12,
-        ], $hold->meta->toArray());
-        $this->assertSame('hold', json_decode($hold->toJson(), true, flags: JSON_THROW_ON_ERROR)['meta']['type']);
-    }
-
-    #[Test]
-    public function meta_written_by_the_bulk_insert_path_is_read_from_its_json_string(): void
-    {
-        $meta = TransactionMeta::fromRaw('{"type":"top_up","idempotency_key":"purchase:1"}');
-
-        $this->assertSame(CreditTransactionType::TopUp, $meta->type);
-        $this->assertSame('purchase:1', $meta->idempotencyKey);
-    }
-
-    #[Test]
-    public function an_unreadable_type_never_turns_into_a_crash(): void
-    {
-        $this->assertNull(TransactionMeta::fromRaw(['type' => 'refunded'])->type);
-        $this->assertNull(TransactionMeta::fromRaw(['type' => ['nested']])->type);
-        $this->assertNull(TransactionMeta::fromRaw('not json at all')->type);
-        $this->assertNull(TransactionMeta::fromRaw(null)->type);
-    }
-}
+it('an unreadable type never turns into a crash', function () {
+    $this->assertNull(TransactionMeta::fromRaw(['type' => 'refunded'])->type);
+    $this->assertNull(TransactionMeta::fromRaw(['type' => ['nested']])->type);
+    $this->assertNull(TransactionMeta::fromRaw('not json at all')->type);
+    $this->assertNull(TransactionMeta::fromRaw(null)->type);
+});
