@@ -72,7 +72,7 @@ final readonly class RecordPixelforgeWebhook
 
         $receipt = $this->record(
             eventId: $eventId,
-            type: $type->value ?? (string) ($payload['type'] ?? $this->header($request, 'Pixelforge-Event-Type')),
+            type: $type?->getKey() ?? (string) ($payload['type'] ?? $this->header($request, 'Pixelforge-Event-Type')),
             attempt: $this->attempt($request),
             payload: $payload,
             signatureValid: $this->signatures->verify($this->header($request, 'Pixelforge-Signature'), $raw),
@@ -143,7 +143,9 @@ final readonly class RecordPixelforgeWebhook
                 $receipt->forceFill([
                     // The highest attempt seen wins. Pixelforge says deliveries can arrive out of order,
                     // and a counter that went backwards would hide the retry this column exists to show.
-                    'delivery_attempt' => blank($attempt) ? $receipt->delivery_attempt : max((int) $receipt->delivery_attempt, $attempt),
+                    'delivery_attempt' => blank($attempt)
+                        ? $receipt->delivery_attempt
+                        : max((int) $receipt->delivery_attempt, $attempt),
 
                     // Each attempt carries a fresh timestamp, so this attempt's verdict is the current
                     // truth about the delivery rather than the first one we happened to store.
