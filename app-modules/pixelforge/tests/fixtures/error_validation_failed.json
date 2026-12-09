@@ -1,0 +1,15 @@
+{
+    "error": {
+        "type": "invalid_request_error",
+        "code": "validation_failed",
+        "message": "Unknown parameter: 'model'.",
+        "param": "model",
+        "errors": [
+            {
+                "param": "model",
+                "type": "unknown_parameter",
+                "message": "Received an unknown parameter"
+            }
+        ]
+    }
+}

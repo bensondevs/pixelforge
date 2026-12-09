@@ -1,0 +1,7 @@
+{
+    "error": {
+        "type": "api_error",
+        "code": "overloaded",
+        "message": "The service is temporarily overloaded."
+    }
+}

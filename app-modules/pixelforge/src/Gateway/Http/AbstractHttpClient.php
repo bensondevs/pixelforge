@@ -11,6 +11,7 @@ use Illuminate\Support\Uri;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Support\OutboundRecorder;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\PixelforgeErrorParser;
 use Throwable;
 
 /**
@@ -33,17 +34,26 @@ abstract class AbstractHttpClient
      */
     protected bool $authenticated = true;
 
+    /**
+     * The name the AI SDK knows this provider under, which every mapped exception quotes.
+     */
+    protected string $providerName = 'pixelforge';
+
     public function __construct(
         protected readonly PixelforgeConfig $config,
         protected readonly OutboundRecorder $recorder,
     ) {}
 
     /**
+     * One call, timed, logged and translated before it returns or throws.
+     *
+     * A non-2xx response and a dead connection never reach the caller as guzzle exceptions: they go
+     * through PixelforgeErrorParser first, so whatever a client throws is already in the AI SDK's
+     * vocabulary and already says whether retrying could help.
+     *
      * @param  array<string, mixed>  $options  Guzzle request options; `query` is folded into the url
      * @param  array<string, string>  $headers  per-call headers, which win over the defaults
      *
-     * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
-     * @throws \Illuminate\Http\Client\ConnectionException when the provider is unreachable
      * @throws \PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured when a credential is missing
      */
     protected function send(
@@ -82,7 +92,7 @@ abstract class AbstractHttpClient
         } catch (Throwable $throwable) {
             $this->record($kind, $method, $url, $headers, $options, null, $throwable, $started, $providerGenerationId);
 
-            throw $throwable;
+            throw PixelforgeErrorParser::from($throwable, $this->providerName);
         }
     }
 
