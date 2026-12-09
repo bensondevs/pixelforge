@@ -26,6 +26,8 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
 
     public const NANODOLLARS_PER_CENT = 10_000_000;
 
+    private const int MAX_DECIMALS = 9;
+
     private function __construct(private int $nanodollars) {}
 
     public static function of(int $nanodollars): self
@@ -118,24 +120,18 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
     }
 
     /**
-     * Formats as a USD string, rounding half away from zero. $decimals is capped
-     * at nine because that is all the precision a nanodollar amount can hold.
+     * Formats as a USD string, rounding half away from zero. $decimals is clamped
+     * to 0..9 because that is all the precision a nanodollar amount can hold.
      */
     public function toUsdString(int $decimals = 2): string
     {
-        $decimals = max(0, min(9, $decimals));
-        $negative = $this->nanodollars < 0;
-        $scale = 10 ** (9 - $decimals);
-        $units = intdiv(abs($this->nanodollars) + intdiv($scale, 2), $scale);
+        $decimals = max(0, min(self::MAX_DECIMALS, $decimals));
+        $units = $this->roundedUnits($decimals);
 
-        if ($decimals === 0) {
-            return ($negative ? '-' : '') . number_format($units);
-        }
-
-        $whole = intdiv($units, 10 ** $decimals);
-        $fraction = $units % (10 ** $decimals);
-
-        return ($negative ? '-' : '') . number_format($whole) . '.' . str_pad((string) $fraction, $decimals, '0', STR_PAD_LEFT);
+        return str($this->sign($units))
+            ->append($this->wholePart($units, $decimals))
+            ->append($this->fractionPart($units, $decimals))
+            ->toString();
     }
 
     public function isZero(): bool
@@ -201,6 +197,50 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
     public function __toString(): string
     {
         return $this->toUsdString(2);
+    }
+
+    /**
+     * The unsigned magnitude expressed in the target unit, rounded half away from
+     * zero: half a unit of the least significant digit added before the divide.
+     */
+    private function roundedUnits(int $decimals): int
+    {
+        $scale = 10 ** (self::MAX_DECIMALS - $decimals);
+
+        return intdiv(abs($this->nanodollars) + intdiv($scale, 2), $scale);
+    }
+
+    /**
+     * A minus sign only when the amount still rounds to something: -0.004 is a
+     * credit of nothing, not a debt.
+     */
+    private function sign(int $roundedUnits): string
+    {
+        return $this->isNegative() && $roundedUnits > 0 ? '-' : '';
+    }
+
+    /**
+     * Left of the point, grouped for humans. Nine decimals is the provider's exact
+     * string, so that one stays separator-free and parseable by fromUsdString().
+     */
+    private function wholePart(int $units, int $decimals): string
+    {
+        $whole = intdiv($units, 10 ** $decimals);
+
+        return $decimals === self::MAX_DECIMALS ? (string) $whole : number_format($whole);
+    }
+
+    /**
+     * The point plus exactly $decimals digits; nothing at all when the caller
+     * asked for whole dollars.
+     */
+    private function fractionPart(int $units, int $decimals): string
+    {
+        if ($decimals === 0) {
+            return '';
+        }
+
+        return '.' . str_pad((string) ($units % (10 ** $decimals)), $decimals, '0', STR_PAD_LEFT);
     }
 
     private static function divideRoundingUp(int $dividend): int

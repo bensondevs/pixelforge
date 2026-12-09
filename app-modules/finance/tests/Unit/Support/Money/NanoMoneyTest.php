@@ -86,6 +86,35 @@ it('formats usd with the requested precision', function () {
         ->and(NanoMoney::fromUsdString('-0.467343750')->toUsdString(2))->toBe('-0.47');
 });
 
+it('rounds half away from zero and groups the digits it shows', function () {
+    expect(NanoMoney::fromUsdString('1.5')->toUsdString(0))->toBe('2')
+        ->and(NanoMoney::of(1_234_567_890_123)->toUsdString(0))->toBe('1,235')
+        ->and(NanoMoney::of(1_234_567_890_123)->toUsdString(2))->toBe('1,234.57')
+        // Carry has to run through the whole amount, not stop at the last digit.
+        ->and(NanoMoney::fromUsdString('0.999999999')->toUsdString(2))->toBe('1.00')
+        ->and(NanoMoney::fromUsdString('999.995')->toUsdString(2))->toBe('1,000.00')
+        // Precision outside the nanodollar range clamps instead of throwing.
+        ->and(NanoMoney::of(123_456_789)->toUsdString(-1))->toBe('0')
+        ->and(NanoMoney::of(305_510_000)->toUsdString(14))->toBe('0.305510000');
+});
+
+it('never renders a negative zero', function () {
+    // An amount that rounds away is not a debt, so it must not wear a minus sign.
+    expect(NanoMoney::of(-4_000_000)->toUsdString(2))->toBe('0.00')
+        ->and((string) NanoMoney::fromUsdString('-0.004'))->toBe('0.00')
+        ->and(NanoMoney::of(-49_000_000)->toUsdString(0))->toBe('0')
+        ->and(NanoMoney::of(-1)->toUsdString(8))->toBe('0.00000000');
+});
+
+it('keeps the full precision string parseable as a number', function () {
+    $usd = NanoMoney::of(1_234_567_890_123)->toUsdString(9);
+
+    // Nine decimals is what the usage payload and the reconciliation report ship,
+    // so it has to survive a trip back through the parser.
+    expect($usd)->toBe('1234.567890123')
+        ->and(NanoMoney::fromUsdString($usd)->toInt())->toBe(1_234_567_890_123);
+});
+
 it('supports arithmetic', function () {
     $cost = NanoMoney::fromUsdString('0.258000000');
     $other = NanoMoney::fromUsdString('0.100000000');
