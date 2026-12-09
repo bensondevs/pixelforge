@@ -80,7 +80,9 @@ abstract class AbstractHttpClient
 
         if (filled($options['query'] ?? null) && is_array($options['query'])) {
             if (filled($options['query'])) {
-                $url = Uri::of($url)->withQuery($options['query'], merge: false)->toString();
+                $url = Uri::of($url)
+                    ->withQuery($options['query'], merge: false)
+                    ->toString();
             }
 
             unset($options['query']);
@@ -135,7 +137,7 @@ abstract class AbstractHttpClient
         $headers = ['Accept' => 'application/json'];
 
         if ($this->authenticated) {
-            $headers['Authorization'] = 'Bearer ' . (string) $this->config->apiKey();
+            $headers['Authorization'] = 'Bearer ' . $this->config->apiKey();
         }
 
         return $headers;

@@ -189,7 +189,9 @@ final class PixelforgeErrorParser
 
     private static function describe(PixelforgeErrorCode $code, ?string $providerMessage): string
     {
-        return 'Pixelforge error [' . $code->value . ']: ' . ($providerMessage ?? $code->label());
+        $message = $providerMessage ?? $code->label();
+
+        return 'Pixelforge error [' . $code->getKey() . ']: ' . $message;
     }
 
     private static function unexpected(int $status, ?string $providerMessage): string
@@ -205,6 +207,10 @@ final class PixelforgeErrorParser
     {
         $body = $response->body();
 
-        return $body === '' ? null : substr($body, 0, PixelforgeRequestFailed::SNIPPET_LENGTH);
+        return blank($body) ? null : substr(
+            string: $body,
+            offset: 0,
+            length: PixelforgeRequestFailed::SNIPPET_LENGTH,
+        );
     }
 }
