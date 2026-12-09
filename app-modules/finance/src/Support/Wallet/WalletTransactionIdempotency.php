@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Cache;
  * Queries go through App\Models\Transaction, so the same cast that reads the meta
  * column for the credits page is what understands `meta->idempotency_key` here.
  */
-final class WalletTransactionIdempotency
+final readonly class WalletTransactionIdempotency
 {
     /** How long a held lock survives if the process dies before releasing it. */
     private const int LOCK_SECONDS = 10;

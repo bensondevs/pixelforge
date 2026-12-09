@@ -20,11 +20,11 @@ use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
  * captured, which keeps the ledger readable ('hold 47, release 47, charge 39')
  * instead of a single opaque delta.
  */
-final class ReleaseHold
+final readonly class ReleaseHold
 {
     public function __construct(
-        private readonly CreditBalanceWallet $creditBalanceWallet,
-        private readonly WalletTransactionIdempotency $idempotency,
+        private CreditBalanceWallet $creditBalanceWallet,
+        private WalletTransactionIdempotency $idempotency,
     ) {}
 
     /**

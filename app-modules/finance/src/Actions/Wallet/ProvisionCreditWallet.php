@@ -17,7 +17,7 @@ use PromptEdit\Finance\Enums\CreditWalletSlug;
  * otherwise mean a missing balance for whoever came through the door we forgot.
  * The unique (holder, slug) index makes a concurrent create lose gracefully.
  */
-final class ProvisionCreditWallet
+final readonly class ProvisionCreditWallet
 {
     public function __invoke(User $user): Wallet
     {

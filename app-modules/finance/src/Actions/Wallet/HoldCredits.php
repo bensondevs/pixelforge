@@ -23,11 +23,11 @@ use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
  * generate on credit they do not have. The hold is an ordinary withdrawal that
  * a later ReleaseHold gives back.
  */
-final class HoldCredits
+final readonly class HoldCredits
 {
     public function __construct(
-        private readonly CreditBalanceWallet $creditBalanceWallet,
-        private readonly WalletTransactionIdempotency $idempotency,
+        private CreditBalanceWallet $creditBalanceWallet,
+        private WalletTransactionIdempotency $idempotency,
     ) {}
 
     /**

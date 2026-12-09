@@ -19,10 +19,10 @@ use PromptEdit\Finance\Enums\CreditTransactionType;
  * CustomerPointsLedger): the query is scoped to the wallet id, and the business
  * meaning is decoded from meta instead of a second table.
  */
-final class CreditLedger
+final readonly class CreditLedger
 {
     public function __construct(
-        private readonly CreditBalanceWallet $creditBalanceWallet,
+        private CreditBalanceWallet $creditBalanceWallet,
     ) {}
 
     /**

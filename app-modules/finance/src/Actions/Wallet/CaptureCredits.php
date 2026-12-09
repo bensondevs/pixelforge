@@ -20,11 +20,11 @@ use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
  * silently rounding the charge down would be a pricing lie. The account is
  * allowed to go negative and the admin report surfaces it instead.
  */
-final class CaptureCredits
+final readonly class CaptureCredits
 {
     public function __construct(
-        private readonly CreditBalanceWallet $creditBalanceWallet,
-        private readonly WalletTransactionIdempotency $idempotency,
+        private CreditBalanceWallet $creditBalanceWallet,
+        private WalletTransactionIdempotency $idempotency,
     ) {}
 
     /**

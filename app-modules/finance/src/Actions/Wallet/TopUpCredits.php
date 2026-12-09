@@ -19,11 +19,11 @@ use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
  * idempotency key ("purchase:{uuid}") and a double-clicked buy button or a
  * replayed request still tops the account up exactly once.
  */
-final class TopUpCredits
+final readonly class TopUpCredits
 {
     public function __construct(
-        private readonly CreditBalanceWallet $creditBalanceWallet,
-        private readonly WalletTransactionIdempotency $idempotency,
+        private CreditBalanceWallet $creditBalanceWallet,
+        private WalletTransactionIdempotency $idempotency,
     ) {}
 
     /**
