@@ -22,7 +22,7 @@ final class NanoMoneyCast implements CastsAttributes
 {
     public function get(Model $model, string $key, mixed $value, array $attributes): ?NanoMoney
     {
-        if ($value === null || $value === '') {
+        if (blank($value)) {
             return null;
         }
 
@@ -39,7 +39,7 @@ final class NanoMoneyCast implements CastsAttributes
 
     public function set(Model $model, string $key, mixed $value, array $attributes): ?int
     {
-        if ($value === null) {
+        if (blank($value)) {
             return null;
         }
 

@@ -27,12 +27,14 @@ final class CreditTransactionMeta
         ?string $description = null,
         array $extra = [],
     ): array {
-        return (new TransactionMeta(
+        $meta = new TransactionMeta(
             type: $type,
             idempotencyKey: $idempotencyKey,
             generationId: $generationId,
             description: $description,
             extra: $extra,
-        ))->toArray();
+        );
+
+        return $meta->toArray();
     }
 }

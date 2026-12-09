@@ -53,13 +53,7 @@ final readonly class PriceEstimate
      */
     public function tokens(): array
     {
-        $tokens = [];
-
-        foreach ($this->breakdown as $tokenType => $line) {
-            $tokens[$tokenType] = $line['tokens'];
-        }
-
-        return $tokens;
+        return array_map(fn (array $line) => $line['tokens'], $this->breakdown);
     }
 
     /**
@@ -69,15 +63,11 @@ final readonly class PriceEstimate
      */
     public function toArray(): array
     {
-        $breakdown = [];
-
-        foreach ($this->breakdown as $tokenType => $line) {
-            $breakdown[$tokenType] = [
-                'tokens' => $line['tokens'],
-                'nanodollars' => $line['nanodollars'],
-                'usd' => NanoMoney::of($line['nanodollars'])->toUsdString(9),
-            ];
-        }
+        $breakdown = array_map(fn (array $line) => [
+            'tokens' => $line['tokens'],
+            'nanodollars' => $line['nanodollars'],
+            'usd' => NanoMoney::of($line['nanodollars'])->toUsdString(9),
+        ], $this->breakdown);
 
         return [
             'providerCostNanodollars' => $this->providerCostNanodollars,

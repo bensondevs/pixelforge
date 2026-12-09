@@ -18,12 +18,16 @@ final class CreditFormatter
     public static function amount(?int $cents): string
     {
         $cents ??= 0;
+
         $sign = $cents < 0 ? '-' : '';
+
         $absolute = abs($cents);
 
-        return $sign
-            .number_format(intdiv($absolute, 100))
-            .'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+        return str($sign)
+            ->append(number_format(intdiv($absolute, 100)))
+            ->append('.')
+            ->append(str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT))
+            ->toString();
     }
 
     /**
@@ -31,7 +35,7 @@ final class CreditFormatter
      */
     public static function usd(int $cents): string
     {
-        return ($cents < 0 ? '-$' : '$').self::amount(abs($cents));
+        return ($cents < 0 ? '-$' : '$') . self::amount(abs($cents));
     }
 
     /**
@@ -40,6 +44,6 @@ final class CreditFormatter
      */
     public static function signed(int $cents): string
     {
-        return ($cents < 0 ? '-' : '+').self::usd(abs($cents));
+        return ($cents < 0 ? '-' : '+') . self::usd(abs($cents));
     }
 }

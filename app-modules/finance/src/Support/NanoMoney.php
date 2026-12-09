@@ -109,12 +109,12 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
      */
     public function ceilToCents(): int
     {
-        return self::divideRoundingUp($this->nanodollars, self::NANODOLLARS_PER_CENT);
+        return self::divideRoundingUp($this->nanodollars);
     }
 
     public function floorToCents(): int
     {
-        return self::divideRoundingDown($this->nanodollars, self::NANODOLLARS_PER_CENT);
+        return self::divideRoundingDown($this->nanodollars);
     }
 
     /**
@@ -129,13 +129,13 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
         $units = intdiv(abs($this->nanodollars) + intdiv($scale, 2), $scale);
 
         if ($decimals === 0) {
-            return ($negative ? '-' : '').number_format($units);
+            return ($negative ? '-' : '') . number_format($units);
         }
 
         $whole = intdiv($units, 10 ** $decimals);
         $fraction = $units % (10 ** $decimals);
 
-        return ($negative ? '-' : '').number_format($whole).'.'.str_pad((string) $fraction, $decimals, '0', STR_PAD_LEFT);
+        return ($negative ? '-' : '') . number_format($whole) . '.' . str_pad((string) $fraction, $decimals, '0', STR_PAD_LEFT);
     }
 
     public function isZero(): bool
@@ -185,9 +185,7 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
     {
         return [
             'nanodollars' => $this->nanodollars,
-            // Display values: usd is rounded to cents for humans, cents is the
-            // whole-cent floor. What a user is charged is ceilToCents().
-            'usd' => $this->toUsdString(2),
+            'usd' => $this->toUsdString(),
             'cents' => $this->floorToCents(),
         ];
     }
@@ -205,22 +203,22 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
         return $this->toUsdString(2);
     }
 
-    private static function divideRoundingUp(int $dividend, int $divisor): int
+    private static function divideRoundingUp(int $dividend): int
     {
-        $quotient = intdiv($dividend, $divisor);
+        $quotient = intdiv($dividend, self::NANODOLLARS_PER_CENT);
 
-        if ($dividend % $divisor !== 0 && $dividend > 0) {
+        if ($dividend % self::NANODOLLARS_PER_CENT !== 0 && $dividend > 0) {
             $quotient++;
         }
 
         return $quotient;
     }
 
-    private static function divideRoundingDown(int $dividend, int $divisor): int
+    private static function divideRoundingDown(int $dividend): int
     {
-        $quotient = intdiv($dividend, $divisor);
+        $quotient = intdiv($dividend, self::NANODOLLARS_PER_CENT);
 
-        if ($dividend % $divisor !== 0 && $dividend < 0) {
+        if ($dividend % self::NANODOLLARS_PER_CENT !== 0 && $dividend < 0) {
             $quotient--;
         }
 

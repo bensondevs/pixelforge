@@ -43,14 +43,19 @@ final readonly class CaptureCredits
 
         $wallet = $this->creditBalanceWallet->wallet($user);
 
-        return $this->idempotency->once($wallet, $idempotencyKey, TransactionType::Withdraw, fn (): Transaction => Transaction::resolve($wallet->forceWithdraw(
-            $amountCents,
-            CreditTransactionMeta::build(
-                type: CreditTransactionType::Capture,
-                idempotencyKey: $idempotencyKey,
-                generationId: $generationId,
-                extra: $extraMeta,
-            ),
-        )));
+        return $this->idempotency->once(
+            $wallet,
+            $idempotencyKey,
+            TransactionType::Withdraw,
+            fn (): Transaction => Transaction::resolve($wallet->forceWithdraw(
+                amount: $amountCents,
+                meta: CreditTransactionMeta::build(
+                    type: CreditTransactionType::Capture,
+                    idempotencyKey: $idempotencyKey,
+                    generationId: $generationId,
+                    extra: $extraMeta,
+                ),
+            )),
+        );
     }
 }

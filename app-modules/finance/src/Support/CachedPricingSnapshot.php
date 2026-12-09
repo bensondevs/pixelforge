@@ -33,7 +33,7 @@ final class CachedPricingSnapshot implements ProvidesPricingSnapshot
     {
         $cached = $this->read();
 
-        if ($cached !== null) {
+        if (filled($cached)) {
             return $cached;
         }
 
@@ -69,7 +69,7 @@ final class CachedPricingSnapshot implements ProvidesPricingSnapshot
     {
         $value = $this->cached();
 
-        if ($value === null) {
+        if (blank($value)) {
             return null;
         }
 

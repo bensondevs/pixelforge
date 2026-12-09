@@ -24,8 +24,6 @@ final class Transaction extends BavixTransaction
     #[Override]
     protected function casts(): array
     {
-        // array_merge and not the + operator, because the parent already lists
-        // 'meta' => 'json' and the subclass has to win that key.
         return array_merge(parent::casts(), [
             'meta' => TransactionMeta::class,
         ]);

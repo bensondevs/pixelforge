@@ -72,7 +72,9 @@ final class PriceEstimator
         $minProviderCost = array_sum($bestBreakdown);
         $markup = $this->markupPercent();
 
-        $charged = NanoMoney::of($providerCost)->markup($markup)->ceilToCents();
+        $charged = NanoMoney::of($providerCost)
+            ->markup($markup)
+            ->ceilToCents();
 
         $breakdown = [];
 
@@ -87,10 +89,10 @@ final class PriceEstimator
             providerCostNanodollars: $providerCost,
             minProviderCostNanodollars: $minProviderCost,
             chargedCents: $charged,
-            minChargedCents: NanoMoney::of($minProviderCost)->markup($markup)->ceilToCents(),
+            minChargedCents: NanoMoney::of($minProviderCost)
+                ->markup($markup)
+                ->ceilToCents(),
             breakdown: $breakdown,
-            // The hold is the worst case; anything cheaper is released when the
-            // generation settles.
             maxChargedCents: $charged,
         );
     }

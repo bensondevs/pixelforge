@@ -18,7 +18,7 @@ final class TokenPricer
     /**
      * The token types the provider bills, in the order its payloads list them.
      */
-    public const TOKEN_TYPES = [
+    public const array TOKEN_TYPES = [
         'input_text_tokens',
         'input_image_tokens',
         'output_tokens',
@@ -59,9 +59,13 @@ final class TokenPricer
             $tokens = self::tokens($usage[$type] ?? null);
             $rate = $rates[$type] ?? null;
 
-            $breakdown[$type] = ($tokens === 0 || $rate === null || $rate === '')
-                ? 0
-                : self::costNanodollars($tokens, $rate);
+            if ($tokens === 0 || blank($rate)) {
+                $breakdown[$type] = 0;
+
+                continue;
+            }
+
+            $breakdown[$type] = self::costNanodollars($tokens, $rate);
         }
 
         return $breakdown;
@@ -87,7 +91,7 @@ final class TokenPricer
 
     private static function tokens(mixed $value): int
     {
-        if ($value === null || $value === '' || ! is_numeric($value)) {
+        if (blank($value) || ! is_numeric($value)) {
             return 0;
         }
 
@@ -108,7 +112,7 @@ final class TokenPricer
             default => trim($rate),
         };
 
-        if ($value === '' || ! is_numeric($value)) {
+        if (blank($value) || ! is_numeric($value)) {
             throw new InvalidArgumentException("Rate [$rate] is not a numeric USD amount.");
         }
 

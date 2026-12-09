@@ -59,7 +59,7 @@ final readonly class CreditTransaction
     {
         $type = $this->type();
 
-        if ($type === null || $type->is(CreditTransactionType::Adjustment)) {
+        if (! $type instanceof CreditTransactionType || $type->is(CreditTransactionType::Adjustment)) {
             return $this->amountCents() < 0;
         }
 
