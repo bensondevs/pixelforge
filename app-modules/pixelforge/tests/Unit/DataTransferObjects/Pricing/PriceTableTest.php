@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Pricing;
 
 use InvalidArgumentException;
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgePriceTable;
+use PromptEdit\Pixelforge\DataTransferObjects\Pricing\PriceTable;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 
 /**
@@ -18,7 +18,7 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * 6,450 output tokens the worked example bills.
  */
 it('reads the document as published', function () {
-    $table = PixelforgePriceTable::fromPayload(PixelforgeFixture::payload('pricing'));
+    $table = PriceTable::fromPayload(PixelforgeFixture::payload('pricing'));
 
     expect($table->currency)->toBe('usd')
         ->and($table->unit)->toBe('per_1m_tokens')
@@ -31,7 +31,7 @@ it('reads the document as published', function () {
 });
 
 it('hands the money module a snapshot it can price with', function () {
-    $snapshot = PixelforgePriceTable::fromPayload(PixelforgeFixture::payload('pricing'))->toSnapshot();
+    $snapshot = PriceTable::fromPayload(PixelforgeFixture::payload('pricing'))->toSnapshot();
 
     expect($snapshot)->toBeInstanceOf(PricingSnapshot::class)
         ->and($snapshot->outputTokens('high', '1536x1024'))->toBe(6450)
@@ -44,6 +44,6 @@ it('refuses a price list in another unit instead of misreading it', function () 
     $payload = PixelforgeFixture::payload('pricing');
     $payload['unit'] = 'per_1k_tokens';
 
-    expect(fn () => PixelforgePriceTable::fromPayload($payload)->toSnapshot())
+    expect(fn () => PriceTable::fromPayload($payload)->toSnapshot())
         ->toThrow(InvalidArgumentException::class);
 });

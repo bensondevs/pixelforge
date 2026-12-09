@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Webhooks;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
 
 /**
@@ -21,13 +22,13 @@ use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
  * because that is the value the provider treats as authoritative for routing. The header
  * is routed on, never hashed over: a signature covers the raw body and its timestamp.
  */
-final readonly class PixelforgeEvent
+final readonly class Event
 {
     private function __construct(
         public string $id,
         public ?PixelforgeEventType $type,
         public ?CarbonImmutable $createdAt,
-        public ?PixelforgeGeneration $generation,
+        public ?Generation $generation,
     ) {}
 
     /**
@@ -85,7 +86,7 @@ final readonly class PixelforgeEvent
     /**
      * @param  array<string, mixed>  $payload
      */
-    private static function generation(array $payload): ?PixelforgeGeneration
+    private static function generation(array $payload): ?Generation
     {
         $object = $payload['data']['object'] ?? null;
 
@@ -93,7 +94,7 @@ final readonly class PixelforgeEvent
             return null;
         }
 
-        return PixelforgeGeneration::fromResponse($object);
+        return Generation::fromResponse($object);
     }
 
     private static function timestamp(mixed $value): ?CarbonImmutable

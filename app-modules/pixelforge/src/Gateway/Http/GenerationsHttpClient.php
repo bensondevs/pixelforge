@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Gateway\Http;
 
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGenerationPage;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 
 /**
@@ -41,7 +41,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
      *
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
-    public function create(array $payload, string $idempotencyKey): PixelforgeGeneration
+    public function create(array $payload, string $idempotencyKey): Generation
     {
         $response = $this->send(
             kind: PixelforgeOutboundKind::GenerationCreate,
@@ -51,13 +51,13 @@ final class GenerationsHttpClient extends AbstractHttpClient
             headers: ['Idempotency-Key' => $idempotencyKey],
         );
 
-        return PixelforgeGeneration::fromResponse($this->json($response));
+        return Generation::fromResponse($this->json($response));
     }
 
     /**
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
-    public function retrieve(string $providerGenerationId): PixelforgeGeneration
+    public function retrieve(string $providerGenerationId): Generation
     {
         $response = $this->send(
             kind: PixelforgeOutboundKind::GenerationRetrieve,
@@ -66,7 +66,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
             providerGenerationId: $providerGenerationId,
         );
 
-        return PixelforgeGeneration::fromResponse($this->json($response));
+        return Generation::fromResponse($this->json($response));
     }
 
     /**
@@ -79,7 +79,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
      *
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
-    public function list(array $filters = []): PixelforgeGenerationPage
+    public function list(array $filters = []): GenerationPage
     {
         $query = array_intersect_key($filters, array_flip(self::LIST_KEYS));
 
@@ -90,7 +90,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
             options: ['query' => $query],
         );
 
-        return PixelforgeGenerationPage::fromPayload($this->json($response));
+        return GenerationPage::fromPayload($this->json($response));
     }
 
     /**

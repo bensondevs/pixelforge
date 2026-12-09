@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Gateway\Http;
 
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgePriceTable;
+use PromptEdit\Pixelforge\DataTransferObjects\Pricing\PriceTable;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 
 /**
@@ -22,7 +22,7 @@ final class PricingHttpClient extends AbstractHttpClient
     /**
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
-    public function current(): PixelforgePriceTable
+    public function current(): PriceTable
     {
         $response = $this->send(
             kind: PixelforgeOutboundKind::Pricing,
@@ -30,6 +30,6 @@ final class PricingHttpClient extends AbstractHttpClient
             uri: 'pricing',
         );
 
-        return PixelforgePriceTable::fromPayload($this->json($response));
+        return PriceTable::fromPayload($this->json($response));
     }
 }

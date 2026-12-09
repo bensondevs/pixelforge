@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Support;
 
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 
 /**
  * The Phase 2 settlement seam: it exists, and it does nothing.
@@ -18,7 +18,7 @@ use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
  */
 final class NullTerminalGenerationObserver implements ObservesTerminalGeneration
 {
-    public function observe(PixelforgeGeneration $generation): void
+    public function observe(Generation $generation): void
     {
         //
     }

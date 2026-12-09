@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Usage;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -16,7 +16,7 @@ use PromptEdit\Finance\Support\Money\NanoMoney;
  * rounding it anywhere turns a drift investigation into noise. The totals row shares the
  * shape but has no date, hence the nullable one.
  */
-final readonly class PixelforgeUsageDay
+final readonly class UsageDay
 {
     /**
      * @param  array<string, int>  $tokens  the four billed counts, keyed like a usage object

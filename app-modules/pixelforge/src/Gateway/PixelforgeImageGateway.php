@@ -21,8 +21,8 @@ use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeWatchedGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeGenerationFailed;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeTimedOutWaitingForGeneration;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
@@ -92,7 +92,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      * already finished costs one request and no sleep. Sleeping after checking rather than before
      * is also what keeps a zero-second budget honest - it gives up without ever waiting.
      */
-    private function waitForTerminalState(string $providerGenerationId, ?int $timeout): PixelforgeWatchedGeneration
+    private function waitForTerminalState(string $providerGenerationId, ?int $timeout): WatchedGeneration
     {
         $budget = $timeout ?? $this->config->waitTimeout();
         $deadline = now()->addSeconds($budget);
@@ -127,7 +127,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     private function respond(
         string $providerName,
         string $model,
-        PixelforgeGeneration $generation,
+        Generation $generation,
         ?Response $raw,
     ): ImageResponse {
         if ($generation->failed()) {
@@ -161,7 +161,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      * well succeed. Anything that is not a transport or provider failure stays as it is, because a
      * bug in this class must not be dressed up as somebody else's outage.
      */
-    private function download(PixelforgeGeneration $generation, string $providerName): string
+    private function download(Generation $generation, string $providerName): string
     {
         try {
             return $this->generations->download((string) $generation->imageUrl);

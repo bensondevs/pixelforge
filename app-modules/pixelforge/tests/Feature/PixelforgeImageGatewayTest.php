@@ -15,7 +15,7 @@ use Laravel\Ai\Files\Image;
 use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeGenerationFailed;
@@ -82,10 +82,10 @@ function recordingObserver(): object
 {
     return new class implements ObservesTerminalGeneration
     {
-        /** @var list<PixelforgeGeneration> */
+        /** @var list<Generation> */
         public array $seen = [];
 
-        public function observe(PixelforgeGeneration $generation): void
+        public function observe(Generation $generation): void
         {
             $this->seen[] = $generation;
         }
@@ -295,7 +295,7 @@ it('hands the settlement observer the terminal object it was built from', functi
         prompt: 'A lighthouse on a cliff at dawn, oil painting',
     );
 
-    expect($observer->seen[0])->toBeInstanceOf(PixelforgeGeneration::class)
+    expect($observer->seen[0])->toBeInstanceOf(Generation::class)
         ->and($observer->seen[0]->succeeded())->toBeTrue()
         ->and($observer->seen[0]->cost()->toInt())->toBe(305_510_000);
 });

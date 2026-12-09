@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Exceptions;
 
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 
 /**
@@ -30,7 +30,7 @@ final class PixelforgeGenerationFailed extends PixelforgeException
         parent::__construct($message, 0, null, $errorCode, $providerMessage);
     }
 
-    public static function fromGeneration(PixelforgeGeneration $generation): self
+    public static function fromGeneration(Generation $generation): self
     {
         $error = $generation->error;
         $code = $error?->toEnum();

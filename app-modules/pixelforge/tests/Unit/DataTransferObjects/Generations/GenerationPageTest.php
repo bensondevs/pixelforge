@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Generations;
 
 use InvalidArgumentException;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGenerationPage;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 
 /**
@@ -20,10 +20,10 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * reading, because inventing a cursor would loop forever.
  */
 it('reads the generations and the paging triple', function () {
-    $page = PixelforgeGenerationPage::fromPayload(PixelforgeFixture::payload('generation_list'));
+    $page = GenerationPage::fromPayload(PixelforgeFixture::payload('generation_list'));
 
     expect($page->data)->toHaveCount(2)
-        ->and($page->data[0])->toBeInstanceOf(PixelforgeGeneration::class)
+        ->and($page->data[0])->toBeInstanceOf(Generation::class)
         ->and($page->data[0]->id)->toBe('gen_01JD1Y7K3M5W9P2Q8R4T6V0C1E')
         ->and($page->hasMore)->toBeTrue()
         ->and($page->nextCursor)->toBe('cur_01JC2Z8Q4N6V0M3H7X5T9R2B1K');
@@ -33,7 +33,7 @@ it('treats a missing has_more as the end of the list', function () {
     $payload = PixelforgeFixture::payload('generation_list');
     unset($payload['has_more'], $payload['next_cursor']);
 
-    $page = PixelforgeGenerationPage::fromPayload($payload);
+    $page = GenerationPage::fromPayload($payload);
 
     expect($page->hasMore)->toBeFalse()
         ->and($page->nextCursor)->toBeNull()
@@ -41,7 +41,7 @@ it('treats a missing has_more as the end of the list', function () {
 });
 
 it('reports an empty page without inventing generations', function () {
-    $page = PixelforgeGenerationPage::fromPayload(['object' => 'list', 'data' => []]);
+    $page = GenerationPage::fromPayload(['object' => 'list', 'data' => []]);
 
     expect($page->data)->toBe([])
         ->and($page->isEmpty())->toBeTrue()
@@ -49,7 +49,7 @@ it('reports an empty page without inventing generations', function () {
 });
 
 it('refuses a payload whose data is not a list', function (mixed $payload) {
-    expect(fn () => PixelforgeGenerationPage::fromPayload($payload))
+    expect(fn () => GenerationPage::fromPayload($payload))
         ->toThrow(InvalidArgumentException::class);
 })->with([
     'no data key' => [['object' => 'list']],

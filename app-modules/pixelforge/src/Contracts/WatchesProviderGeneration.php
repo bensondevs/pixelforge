@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Contracts;
 
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeWatchedGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
 
 /**
  * One look at a generation the provider is still working on.
@@ -20,5 +20,5 @@ interface WatchesProviderGeneration
     /**
      * The generation's current state, plus the HTTP response it came from when there was one.
      */
-    public function terminalState(string $providerGenerationId): PixelforgeWatchedGeneration;
+    public function terminalState(string $providerGenerationId): WatchedGeneration;
 }

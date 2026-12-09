@@ -7,7 +7,7 @@ namespace PromptEdit\Pixelforge\Tests\Feature\Gateway\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgePriceTable;
+use PromptEdit\Pixelforge\DataTransferObjects\Pricing\PriceTable;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
@@ -37,7 +37,7 @@ it('reads the price list without credentials', function () {
 
     $table = $this->pricing->current();
 
-    expect($table)->toBeInstanceOf(PixelforgePriceTable::class)
+    expect($table)->toBeInstanceOf(PriceTable::class)
         ->and($table->currency)->toBe('usd')
         ->and($table->rates['output_tokens'])->toBe('40.00');
 

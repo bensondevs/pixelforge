@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Pricing;
 
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 
@@ -16,7 +16,7 @@ use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
  * provider that ever switches to per-1k tokens fails loudly instead of pricing at a
  * thousandth of the real cost.
  */
-final readonly class PixelforgePriceTable
+final readonly class PriceTable
 {
     /**
      * @param  array<string, string>  $rates  USD per 1M tokens, keyed like the usage object

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Usage;
 
 /**
  * The whole `GET /v1/usage` response for one date range.
@@ -13,16 +13,16 @@ namespace PromptEdit\Pixelforge\DataTransferObjects;
  * report - a locally recomputed range could disagree with a clamped one and blame the
  * wrong side for the difference.
  */
-final readonly class PixelforgeUsageReport
+final readonly class UsageReport
 {
     /**
-     * @param  list<PixelforgeUsageDay>  $days
+     * @param  list<UsageDay>  $days
      */
     private function __construct(
         public string $startDate,
         public string $endDate,
         public array $days,
-        private ?PixelforgeUsageDay $reportedTotal,
+        private ?UsageDay $reportedTotal,
     ) {}
 
     /**
@@ -34,7 +34,7 @@ final readonly class PixelforgeUsageReport
 
         foreach (is_array($payload['data'] ?? null) ? $payload['data'] : [] as $row) {
             if (is_array($row)) {
-                $days[] = PixelforgeUsageDay::fromPayload($row);
+                $days[] = UsageDay::fromPayload($row);
             }
         }
 
@@ -44,16 +44,16 @@ final readonly class PixelforgeUsageReport
             startDate: self::dateString($payload['start_date'] ?? null),
             endDate: self::dateString($payload['end_date'] ?? null),
             days: $days,
-            reportedTotal: is_array($total) ? PixelforgeUsageDay::fromPayload($total) : null,
+            reportedTotal: is_array($total) ? UsageDay::fromPayload($total) : null,
         );
     }
 
     /**
      * The provider's own total, or the sum of its days when the payload left it out.
      */
-    public function total(): PixelforgeUsageDay
+    public function total(): UsageDay
     {
-        return $this->reportedTotal ?? PixelforgeUsageDay::sum($this->days);
+        return $this->reportedTotal ?? UsageDay::sum($this->days);
     }
 
     private static function dateString(mixed $value): string

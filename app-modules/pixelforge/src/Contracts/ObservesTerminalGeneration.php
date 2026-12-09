@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Contracts;
 
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 
 /**
  * The seam between "Pixelforge finished" and "the wallet was charged".
@@ -20,5 +20,5 @@ use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
  */
 interface ObservesTerminalGeneration
 {
-    public function observe(PixelforgeGeneration $generation): void;
+    public function observe(Generation $generation): void;
 }

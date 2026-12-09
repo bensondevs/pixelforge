@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Generations;
 
 use InvalidArgumentException;
 
@@ -14,10 +14,10 @@ use InvalidArgumentException;
  * endpoint that stops sending it should end the walk, since inventing a cursor would loop over the
  * same page forever and bill nothing while doing it.
  */
-final readonly class PixelforgeGenerationPage
+final readonly class GenerationPage
 {
     /**
-     * @param  list<PixelforgeGeneration>  $data
+     * @param  list<Generation>  $data
      */
     public function __construct(
         public array $data,
@@ -40,8 +40,8 @@ final readonly class PixelforgeGenerationPage
 
         return new self(
             data: array_map(
-                static fn (mixed $row): PixelforgeGeneration => is_array($row)
-                    ? PixelforgeGeneration::fromResponse($row)
+                static fn (mixed $row): Generation => is_array($row)
+                    ? Generation::fromResponse($row)
                     : throw new InvalidArgumentException('A Pixelforge list payload carries a non-object generation.'),
                 $rows,
             ),

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Generations;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PromptEdit\Finance\Support\Money\NanoMoney;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -23,7 +23,7 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * cannot read, the fixture round-trip is what says so.
  */
 it('reads a queued generation without inventing anything', function () {
-    $generation = PixelforgeGeneration::fromResponse(PixelforgeFixture::payload('generation_queued'));
+    $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_queued'));
 
     expect($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
         ->and($generation->status)->toBe(PixelforgeGenerationStatus::Queued)
@@ -42,7 +42,7 @@ it('reads a queued generation without inventing anything', function () {
 });
 
 it('prices a succeeded generation from its own stored rates', function () {
-    $generation = PixelforgeGeneration::fromResponse(PixelforgeFixture::payload('generation_succeeded'));
+    $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_succeeded'));
 
     expect($generation->isTerminal())->toBeTrue()
         ->and($generation->succeeded())->toBeTrue()
@@ -55,7 +55,7 @@ it('prices a succeeded generation from its own stored rates', function () {
 });
 
 it('carries the error of a failed generation and costs nothing', function () {
-    $generation = PixelforgeGeneration::fromResponse(PixelforgeFixture::payload('generation_failed'));
+    $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_failed'));
 
     expect($generation->failed())->toBeTrue()
         ->and($generation->error?->toEnum())->toBe(PixelforgeErrorCode::InternalError)
@@ -64,7 +64,7 @@ it('carries the error of a failed generation and costs nothing', function () {
 });
 
 it('unwraps the generation from a webhook event', function () {
-    $generation = PixelforgeGeneration::fromEvent(PixelforgeFixture::payload('event_succeeded'));
+    $generation = Generation::fromEvent(PixelforgeFixture::payload('event_succeeded'));
 
     expect($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
         ->and($generation->status)->toBe(PixelforgeGenerationStatus::Succeeded)
@@ -74,11 +74,11 @@ it('unwraps the generation from a webhook event', function () {
 it('writes back the payload it read', function (string $fixture) {
     $payload = PixelforgeFixture::payload($fixture);
 
-    expect(PixelforgeGeneration::fromResponse($payload)->toResponseArray())->toEqual($payload);
+    expect(Generation::fromResponse($payload)->toResponseArray())->toEqual($payload);
 })->with(['generation_queued', 'generation_succeeded', 'generation_failed']);
 
 it('refuses a payload it could never bill', function () {
-    expect(fn () => PixelforgeGeneration::fromResponse([
+    expect(fn () => Generation::fromResponse([
         'id' => 'gen_1',
         'object' => 'generation',
         'status' => 'succeeded',
@@ -87,7 +87,7 @@ it('refuses a payload it could never bill', function () {
 });
 
 it('refuses a status the documentation does not list', function () {
-    expect(fn () => PixelforgeGeneration::fromResponse([
+    expect(fn () => Generation::fromResponse([
         'id' => 'gen_1',
         'object' => 'generation',
         'status' => 'cancelling',
@@ -96,7 +96,7 @@ it('refuses a status the documentation does not list', function () {
 });
 
 it('compares its cost with the money object the rest of the app uses', function () {
-    $generation = PixelforgeGeneration::fromResponse(PixelforgeFixture::payload('generation_succeeded'));
+    $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_succeeded'));
 
     expect($generation->cost()->equals(NanoMoney::fromUsdString('0.305510000')))->toBeTrue();
 });

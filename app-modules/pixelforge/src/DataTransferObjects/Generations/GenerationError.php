@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Generations;
 
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 
@@ -14,7 +14,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
  * decision, and an unlisted code resolves to null instead of being mapped onto a case it
  * merely resembles - guessing here would silently apply someone else's retry policy.
  */
-final readonly class PixelforgeGenerationError
+final readonly class GenerationError
 {
     private function __construct(
         public string $code,

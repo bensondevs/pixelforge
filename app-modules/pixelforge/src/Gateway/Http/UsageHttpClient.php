@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Gateway\Http;
 
 use Carbon\CarbonImmutable;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageReport;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
 
@@ -25,7 +25,7 @@ final class UsageHttpClient extends AbstractHttpClient
      * @throws PixelforgeDateRangeTooLong when the window is wider than the api allows
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
-    public function daily(CarbonImmutable $from, CarbonImmutable $to): PixelforgeUsageReport
+    public function daily(CarbonImmutable $from, CarbonImmutable $to): UsageReport
     {
         $start = $from->timezone('UTC')->startOfDay();
         $end = $to->timezone('UTC')->startOfDay();
@@ -45,6 +45,6 @@ final class UsageHttpClient extends AbstractHttpClient
             ]],
         );
 
-        return PixelforgeUsageReport::fromPayload($this->json($response));
+        return UsageReport::fromPayload($this->json($response));
     }
 }

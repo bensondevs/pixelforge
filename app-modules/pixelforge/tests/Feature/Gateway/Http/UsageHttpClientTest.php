@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageReport;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
@@ -42,7 +42,7 @@ it('asks for the range as utc dates', function () {
         CarbonImmutable::parse('2026-11-02 23:59:59+00:00'),
     );
 
-    expect($report)->toBeInstanceOf(PixelforgeUsageReport::class)
+    expect($report)->toBeInstanceOf(UsageReport::class)
         ->and($report->startDate)->toBe('2026-11-01')
         ->and($report->endDate)->toBe('2026-11-02')
         ->and($report->total()->cost->toInt())->toBe(169_080_000);

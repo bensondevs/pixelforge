@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Generations;
 
 use Illuminate\Http\Client\Response;
 
@@ -15,10 +15,10 @@ use Illuminate\Http\Client\Response;
  * It is nullable rather than required because a watcher that answers from a stored webhook
  * delivery has no response to show, and `null` is the truthful answer in that case.
  */
-final readonly class PixelforgeWatchedGeneration
+final readonly class WatchedGeneration
 {
     public function __construct(
-        public PixelforgeGeneration $generation,
+        public Generation $generation,
         public ?Response $response = null,
     ) {}
 

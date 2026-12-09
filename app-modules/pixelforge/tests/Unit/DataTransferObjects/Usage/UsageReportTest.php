@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Usage;
 
 use Carbon\CarbonImmutable;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageReport;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 
 /**
@@ -16,7 +16,7 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * reconciliation drift and the whole exercise meaningless.
  */
 it('keeps the range it was asked for', function () {
-    $report = PixelforgeUsageReport::fromPayload(PixelforgeFixture::payload('usage'));
+    $report = UsageReport::fromPayload(PixelforgeFixture::payload('usage'));
 
     expect($report->startDate)->toBe('2026-11-01')
         ->and($report->endDate)->toBe('2026-11-02')
@@ -24,7 +24,7 @@ it('keeps the range it was asked for', function () {
 });
 
 it('carries the exact amount the provider billed', function () {
-    $report = PixelforgeUsageReport::fromPayload(PixelforgeFixture::payload('usage'));
+    $report = UsageReport::fromPayload(PixelforgeFixture::payload('usage'));
 
     expect($report->days[0]->cost->toUsdString(9))->toBe('0.169080000')
         ->and($report->days[0]->cost->toInt())->toBe(169_080_000)
@@ -33,7 +33,7 @@ it('carries the exact amount the provider billed', function () {
 });
 
 it('reads the days as dates rather than strings', function () {
-    $report = PixelforgeUsageReport::fromPayload(PixelforgeFixture::payload('usage'));
+    $report = UsageReport::fromPayload(PixelforgeFixture::payload('usage'));
 
     expect($report->days[0]->date)->toBeInstanceOf(CarbonImmutable::class)
         ->and($report->days[0]->date?->format('Y-m-d'))->toBe('2026-11-01');
@@ -43,7 +43,7 @@ it('sums the days when the payload left the total out', function () {
     $payload = PixelforgeFixture::payload('usage');
     unset($payload['total']);
 
-    $report = PixelforgeUsageReport::fromPayload($payload);
+    $report = UsageReport::fromPayload($payload);
 
     expect($report->total()->generations)->toBe(3)
         ->and($report->total()->cost->toInt())->toBe(169_080_000);

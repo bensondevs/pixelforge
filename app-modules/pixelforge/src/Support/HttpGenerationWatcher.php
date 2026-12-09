@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Support;
 
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeWatchedGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 
 /**
@@ -20,9 +20,9 @@ final class HttpGenerationWatcher implements WatchesProviderGeneration
 {
     public function __construct(private readonly GenerationsHttpClient $generations) {}
 
-    public function terminalState(string $providerGenerationId): PixelforgeWatchedGeneration
+    public function terminalState(string $providerGenerationId): WatchedGeneration
     {
-        return new PixelforgeWatchedGeneration(
+        return new WatchedGeneration(
             generation: $this->generations->retrieve($providerGenerationId),
             response: $this->generations->lastResponse(),
         );

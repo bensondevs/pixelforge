@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Webhooks;
 
 use InvalidArgumentException;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeEvent;
+use PromptEdit\Pixelforge\DataTransferObjects\Webhooks\Event;
 use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -19,7 +19,7 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * the payload spelunking in three places.
  */
 it('reads a lifecycle event and its generation', function () {
-    $event = PixelforgeEvent::fromPayload(PixelforgeFixture::payload('event_succeeded'));
+    $event = Event::fromPayload(PixelforgeFixture::payload('event_succeeded'));
 
     expect($event->id)->toBe('evt_01JC2Z9B7K2M4P6R8T0V3X5Z7A')
         ->and($event->type)->toBe(PixelforgeEventType::Succeeded)
@@ -31,7 +31,7 @@ it('reads a lifecycle event and its generation', function () {
 });
 
 it('carries no generation at all for a ping', function () {
-    $event = PixelforgeEvent::fromPayload(PixelforgeFixture::payload('event_ping'));
+    $event = Event::fromPayload(PixelforgeFixture::payload('event_ping'));
 
     expect($event->type)->toBe(PixelforgeEventType::Ping)
         ->and($event->isPing())->toBeTrue()
@@ -41,13 +41,13 @@ it('carries no generation at all for a ping', function () {
 });
 
 it('prefers the type from the header when the body is ambiguous', function () {
-    $event = PixelforgeEvent::fromPayload(PixelforgeFixture::payload('event_processing'), 'generation.processing');
+    $event = Event::fromPayload(PixelforgeFixture::payload('event_processing'), 'generation.processing');
 
     expect($event->type)->toBe(PixelforgeEventType::Processing)
         ->and($event->isTerminal())->toBeFalse();
 });
 
 it('is not an event without an id', function () {
-    expect(fn () => PixelforgeEvent::fromPayload(['object' => 'event', 'type' => 'ping']))
+    expect(fn () => Event::fromPayload(['object' => 'event', 'type' => 'ping']))
         ->toThrow(InvalidArgumentException::class);
 });

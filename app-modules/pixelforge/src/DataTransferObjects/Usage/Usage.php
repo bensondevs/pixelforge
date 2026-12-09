@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Usage;
 
 use Laravel\Ai\Responses\Data\ImageUsage;
 
@@ -15,7 +15,7 @@ use Laravel\Ai\Responses\Data\ImageUsage;
  * buckets. This object is the single place allowed to translate between the two, which
  * keeps pricing independent of how the SDK happens to name its counters.
  */
-final readonly class PixelforgeUsage
+final readonly class Usage
 {
     private function __construct(
         public int $inputTextTokens,

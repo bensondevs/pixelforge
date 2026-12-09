@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageDay;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageReport;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageDay;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
 use Symfony\Component\Console\Exception\InvalidOptionException;
 use Throwable;
@@ -139,7 +139,7 @@ final class ReconcileUsage extends Command
      * @param  array<string, int>  $recordedDays
      * @return list<array<string, mixed>>
      */
-    private function rows(PixelforgeUsageReport $report, array $recordedDays): array
+    private function rows(UsageReport $report, array $recordedDays): array
     {
         $rows = [];
         $listed = [];
@@ -185,7 +185,7 @@ final class ReconcileUsage extends Command
     private function emitJson(
         CarbonImmutable $start,
         CarbonImmutable $end,
-        PixelforgeUsageDay $total,
+        UsageDay $total,
         array $rows,
         bool $hasRecords,
         array $recordedDays,

@@ -16,8 +16,8 @@ use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeWatchedGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
@@ -110,14 +110,14 @@ it('resolves the seams a later phase rebinds', function () {
 it('leaves a seam alone when another module already claimed it', function () {
     $watcher = new class implements WatchesProviderGeneration
     {
-        public function terminalState(string $providerGenerationId): PixelforgeWatchedGeneration
+        public function terminalState(string $providerGenerationId): WatchedGeneration
         {
             throw new RuntimeException('This watcher was only bound to prove the binding survives.');
         }
     };
     $observer = new class implements ObservesTerminalGeneration
     {
-        public function observe(PixelforgeGeneration $generation): void {}
+        public function observe(Generation $generation): void {}
     };
     $recorded = new class implements ProvidesRecordedDailyCost
     {

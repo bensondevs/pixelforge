@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
+namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects\Usage;
 
 use Laravel\Ai\Responses\Data\ImageUsage;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsage;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\Usage;
 
 /**
  * One set of token counts, two vocabularies.
@@ -24,11 +24,11 @@ const USAGE_PAYLOAD = [
 ];
 
 it('stays null while the generation is still running', function () {
-    expect(PixelforgeUsage::fromArray(null))->toBeNull();
+    expect(Usage::fromArray(null))->toBeNull();
 });
 
 it('writes back the provider keys untouched', function () {
-    $usage = PixelforgeUsage::fromArray(USAGE_PAYLOAD);
+    $usage = Usage::fromArray(USAGE_PAYLOAD);
 
     expect($usage?->toArray())->toEqual(USAGE_PAYLOAD)
         ->and($usage?->inputTextTokens)->toBe(12)
@@ -36,7 +36,7 @@ it('writes back the provider keys untouched', function () {
 });
 
 it('folds missing counts into zeros instead of guessing', function () {
-    $usage = PixelforgeUsage::fromArray(['output_tokens' => 42]);
+    $usage = Usage::fromArray(['output_tokens' => 42]);
 
     expect($usage?->outputTokens)->toBe(42)
         ->and($usage?->inputTextTokens)->toBe(0)
@@ -45,7 +45,7 @@ it('folds missing counts into zeros instead of guessing', function () {
 });
 
 it('maps the provider counts onto the sdk buckets', function () {
-    $usage = PixelforgeUsage::fromArray(USAGE_PAYLOAD)?->toImageUsage();
+    $usage = Usage::fromArray(USAGE_PAYLOAD)?->toImageUsage();
 
     expect($usage)->toBeInstanceOf(ImageUsage::class)
         // Input is text plus image, exactly as the SDK defines inputTokens.

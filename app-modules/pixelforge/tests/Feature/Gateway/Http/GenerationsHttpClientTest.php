@@ -7,8 +7,8 @@ namespace PromptEdit\Pixelforge\Tests\Feature\Gateway\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
-use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGenerationPage;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
@@ -93,7 +93,7 @@ it('hands back the generation the provider queued', function () {
 
     $generation = $this->generations->create(['prompt' => 'A red fox'], 'idem_04');
 
-    expect($generation)->toBeInstanceOf(PixelforgeGeneration::class)
+    expect($generation)->toBeInstanceOf(Generation::class)
         ->and($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
         ->and($generation->status)->toBe(PixelforgeGenerationStatus::Queued)
         ->and($generation->isTerminal())->toBeFalse();
@@ -124,7 +124,7 @@ it('lists generations with the documented filters', function () {
 
     $page = $this->generations->list(['status' => 'queued', 'limit' => 2]);
 
-    expect($page)->toBeInstanceOf(PixelforgeGenerationPage::class)
+    expect($page)->toBeInstanceOf(GenerationPage::class)
         ->and($page->data)->toHaveCount(2)
         ->and($page->hasMore)->toBeTrue()
         ->and($page->nextCursor)->toBe('cur_01JC2Z8Q4N6V0M3H7X5T9R2B1K');

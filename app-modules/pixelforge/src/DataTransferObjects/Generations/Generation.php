@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\DataTransferObjects;
+namespace PromptEdit\Pixelforge\DataTransferObjects\Generations;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Finance\Support\Pricing\TokenPricer;
+use PromptEdit\Pixelforge\DataTransferObjects\Usage\Usage;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
 
 /**
@@ -23,7 +24,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
  * (`toResponseArray()`), which is what lets the same payload be stored, replayed in
  * tests and diffed against a webhook delivery without reformatting it in between.
  */
-final readonly class PixelforgeGeneration
+final readonly class Generation
 {
     /**
      * @param  list<string>  $referenceImages
@@ -40,9 +41,9 @@ final readonly class PixelforgeGeneration
         public array $metadata,
         public ?string $imageUrl,
         public ?CarbonImmutable $imageUrlExpiresAt,
-        public ?PixelforgeUsage $usage,
+        public ?Usage $usage,
         public array $rates,
-        public ?PixelforgeGenerationError $error,
+        public ?GenerationError $error,
         public ?CarbonImmutable $createdAt,
         public ?CarbonImmutable $startedAt,
         public ?CarbonImmutable $completedAt,
@@ -83,11 +84,11 @@ final readonly class PixelforgeGeneration
             metadata: self::associative($payload['metadata'] ?? null),
             imageUrl: self::stringOrNull($payload['image_url'] ?? null),
             imageUrlExpiresAt: self::timestamp($payload['image_url_expires_at'] ?? null),
-            usage: PixelforgeUsage::fromArray(
+            usage: Usage::fromArray(
                 is_array($payload['usage'] ?? null) ? $payload['usage'] : null,
             ),
             rates: self::rateList($rates),
-            error: PixelforgeGenerationError::fromArray(
+            error: GenerationError::fromArray(
                 is_array($payload['error'] ?? null) ? $payload['error'] : null,
             ),
             createdAt: self::timestamp($payload['created_at'] ?? null),
