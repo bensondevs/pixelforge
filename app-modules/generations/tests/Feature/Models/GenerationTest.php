@@ -16,6 +16,8 @@ use PromptEdit\Generations\Enums\GenerationStatus;
 use PromptEdit\Generations\Enums\WebhookOutcome;
 use PromptEdit\Generations\Models\Generation;
 use PromptEdit\Generations\Models\GenerationWebhookEvent;
+use PromptEdit\Generations\Scopes\InProgress;
+use PromptEdit\Generations\Scopes\Terminal;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -112,9 +114,9 @@ it('splits the rows still moving from the rows that have settled', function () {
 
     // Neither scope promises an order - the history page sorts, these two only select - so the
     // comparison is a set. Asserting the raw order would pin whichever index sqlite happened to use.
-    expect(Generation::query()->inProgress()->pluck('id')->all())
+    expect(Generation::query()->tap(new InProgress)->pluck('id')->all())
         ->toEqualCanonicalizing($stillGoing->pluck('id')->merge([$submitting->id])->all())
-        ->and(Generation::query()->terminal()->pluck('id')->all())
+        ->and(Generation::query()->tap(new Terminal)->pluck('id')->all())
         ->toEqualCanonicalizing($done->pluck('id')->merge([$broken->id])->all());
 });
 
@@ -122,7 +124,7 @@ it('only ever hands a user their own generations', function () {
     $mine = Generation::factory()->for(User::factory()->create(), 'user')->create();
     $theirs = Generation::factory()->for(User::factory()->create(), 'user')->create();
 
-    $rows = Generation::query()->ownedBy($mine->user)->pluck('id')->all();
+    $rows = Generation::query()->whereBelongsTo($mine->user)->pluck('id')->all();
 
     expect($rows)->toBe([$mine->id])->and($rows)->not->toContain($theirs->id);
 });

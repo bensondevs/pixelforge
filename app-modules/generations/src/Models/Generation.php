@@ -6,9 +6,7 @@ namespace PromptEdit\Generations\Models;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -160,38 +158,6 @@ class Generation extends Model
     public function webhookEvents(): HasMany
     {
         return $this->hasMany(GenerationWebhookEvent::class)->latest('received_at');
-    }
-
-    /**
-     * Rows that may still move - what the sync command polls and the history page marks as running.
-     *
-     * @param  Builder<Generation>  $query
-     * @return Builder<Generation>
-     */
-    #[Scope]
-    protected function inProgress(Builder $query): Builder
-    {
-        return $query->whereIn('status', GenerationStatus::inProgressValues());
-    }
-
-    /**
-     * @param  Builder<Generation>  $query
-     * @return Builder<Generation>
-     */
-    #[Scope]
-    protected function terminal(Builder $query): Builder
-    {
-        return $query->whereIn('status', GenerationStatus::terminalValues());
-    }
-
-    /**
-     * @param  Builder<Generation>  $query
-     * @return Builder<Generation>
-     */
-    #[Scope]
-    protected function ownedBy(Builder $query, User $user): Builder
-    {
-        return $query->where('user_id', $user->getKey());
     }
 
     public function isInProgress(): bool
