@@ -53,13 +53,16 @@ return [
     | Pixelforge's own image URL stops working about a day after the generation
     | finishes, so the app keeps its own copy and the history page can still show a
     | picture a month later. image_disk is where that copy lives - public, because
-    | the page links to it directly rather than streaming it through a controller -
-    | and image_path is the directory within it, keyed by the generation's own uuid
-    | so two generations can never overwrite each other.
+    | the page links to it directly rather than streaming it through a controller.
+    | It deliberately does not follow FILESYSTEM_DISK: that knob picks where uploads
+    | go, the private default has no url root to hand out, and a generation whose
+    | copy cannot be linked at is a history page that throws. image_path is the
+    | directory within it, keyed by the generation's own uuid so two generations can
+    | never overwrite each other.
     |
     */
 
-    'image_disk' => env('GENERATIONS_IMAGE_DISK', env('FILESYSTEM_DISK', 'public')),
+    'image_disk' => env('GENERATIONS_IMAGE_DISK', 'public'),
 
     'image_path' => env('GENERATIONS_IMAGE_PATH', 'generations'),
 

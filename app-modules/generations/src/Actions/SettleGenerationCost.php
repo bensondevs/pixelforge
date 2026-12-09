@@ -72,6 +72,12 @@ final readonly class SettleGenerationCost
                 generationId: $id,
             );
 
+            if ($row->status->isBillable() && ! self::hasNumbers($row)) {
+                self::recordUnpriced($row, $held);
+
+                return;
+            }
+
             $cents = $cost->markup((int) config('finance.markup_percent'))->ceilToCents();
 
             if ($cents > 0) {
@@ -90,6 +96,32 @@ final readonly class SettleGenerationCost
                 'settled_at' => now(),
             ])->save();
         });
+    }
+
+    /**
+     * A generation the provider called finished but shipped no counters for.
+     *
+     * Billing nothing would be a decision the evidence does not support, and stamping `settled_at` is
+     * what would make it permanent: the row would be free forever and reconciliation would have no
+     * reason to look again. So this takes the money back out of the hold, claims nothing, and leaves
+     * the row visibly unsettled - the one state that says "somebody still owes this an answer" - for
+     * the webhook that finally carries the numbers or the daily reconcile to finish.
+     */
+    private static function recordUnpriced(Generation $row, int $held): void
+    {
+        $row->forceFill([
+            'charged_cents' => null,
+            'hold_released_at' => $held > 0 ? now() : null,
+        ])->save();
+    }
+
+    /**
+     * Whether this row carries both halves of the arithmetic: the tokens and the prices they were
+     * frozen at. Either one missing means there is no multiplication to do.
+     */
+    private static function hasNumbers(Generation $row): bool
+    {
+        return filled($row->usage) && filled($row->rates);
     }
 
     /**

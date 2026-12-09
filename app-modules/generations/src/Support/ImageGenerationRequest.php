@@ -23,6 +23,18 @@ use PromptEdit\Generations\Models\Generation;
 final class ImageGenerationRequest
 {
     /**
+     * The longest this call will block on a generation, whatever the row's patience says.
+     *
+     * Pixelforge documents a two-minute ceiling on its own generations and the SDK will sit on a
+     * connection for all of it. A queue job cannot afford that: block past the job's own timeout and
+     * the worker kills it mid-request with the generation still running on the provider's side, and a
+     * wait that outruns the queue's `retry_after` starts the same submission twice. The patience that
+     * is left over belongs to the retry, the webhook and the stale sync - which is exactly what those
+     * three are for.
+     */
+    public const int WAIT_CEILING_SECONDS = 30;
+
+    /**
      * Ask the configured provider for the image the row describes, and wait for it the way the SDK
      * waits.
      *
@@ -37,7 +49,7 @@ final class ImageGenerationRequest
             ->size($generation->size->value)
             ->quality($generation->quality->value)
             ->attachments($generation->referenceImages())
-            ->timeout($generation->waitTimeoutSeconds())
+            ->timeout(self::waitBudget($generation))
             ->withProviderOptions([
                 'idempotency_key' => $generation->idempotency_key,
                 'metadata' => [
@@ -46,5 +58,16 @@ final class ImageGenerationRequest
                 ],
             ])
             ->generate($generation->provider, $generation->model);
+    }
+
+    /**
+     * How long this one call may wait: the deployment's patience, clipped to the ceiling above. A row
+     * that asks for less gets less - the ceiling is a limit, not a target.
+     */
+    public static function waitBudget(Generation $generation): int
+    {
+        $patience = $generation->waitTimeoutSeconds() ?? self::WAIT_CEILING_SECONDS;
+
+        return min($patience, self::WAIT_CEILING_SECONDS);
     }
 }

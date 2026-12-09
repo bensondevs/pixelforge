@@ -181,6 +181,44 @@ it('takes the real cost even when it overran the hold the user was quoted', func
         ->and(CreditFixture::availableCents($user))->toBe(1_000 - CHARGED_CENTS);
 });
 
+it('refuses to invent a price for a generation that came back with no counters', function () {
+    // Pixelforge says the picture is finished but shipped no usage and no rates. Billing nothing would
+    // be a decision the evidence does not support, and `settled_at` would make it permanent - the row
+    // would be free forever and reconciliation would never look again. So the hold goes back, no money
+    // is claimed, and the row stays visibly unsettled.
+    $noUsage = unsettledRow($user = $this->fundedUser(1_000), GenerationStatus::Succeeded, null);
+
+    settle($noUsage);
+
+    $fresh = $noUsage->fresh();
+
+    expect($fresh?->charged_cents)->toBeNull()
+        ->and($fresh?->provider_cost_nanodollars)->toBeNull()
+        ->and($fresh?->settled_at)->toBeNull()
+        ->and($fresh?->hold_released_at)->not->toBeNull();
+
+    $this->assertSame(1_000, CreditFixture::availableCents($user));
+    $this->assertSame([['top_up', 1_000], ['hold', -16], ['hold_release', 16]], CreditFixture::ledger($user));
+
+    // The rates are the other half of the arithmetic, and their absence says the same thing.
+    $noRates = unsettledRow($this->fundedUser(1_000), GenerationStatus::Succeeded, succeededUsage(), [
+        'rates' => null,
+    ]);
+
+    settle($noRates);
+
+    expect($noRates->fresh()?->settled_at)->toBeNull()
+        ->and($noRates->fresh()?->charged_cents)->toBeNull();
+
+    // A generation that produced no image needs no numbers to settle: there is nothing to price.
+    $failed = unsettledRow($this->fundedUser(1_000), GenerationStatus::Failed, null);
+
+    settle($failed);
+
+    expect($failed->fresh()?->settled_at)->not->toBeNull()
+        ->and($failed->fresh()?->provider_cost_nanodollars?->isZero())->toBeTrue();
+});
+
 it('keeps the ledger and the balance agreeing, which is what finance:verify-integrity checks', function () {
     $succeeded = unsettledRow($this->fundedUser(1_000), GenerationStatus::Succeeded, succeededUsage());
     $failed = unsettledRow($this->fundedUser(1_000), GenerationStatus::Failed, succeededUsage());

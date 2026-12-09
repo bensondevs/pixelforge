@@ -86,6 +86,17 @@ it('keeps its own copy of a picture the provider will stop serving tomorrow', fu
         ->and($fresh?->image_disk)->toBe($disk);
 });
 
+it('puts the copy on a disk that can answer with a url', function () {
+    $disk = (string) config('generations.image_disk');
+
+    // Pixelforge's own link dies in a day, so the durable copy is what the history page shows, and the
+    // page links straight at it rather than streaming bytes through a controller. The private default
+    // disk has no url root at all - asking it for one throws - so inheriting FILESYSTEM_DISK would
+    // turn every stored generation into a 500 the first time somebody opened their history.
+    expect($disk)->not->toBe((string) config('filesystems.default'))
+        ->and(config("filesystems.disks.{$disk}.url"))->not->toBeNull();
+});
+
 it('fetches the bytes over the signed url without the api credentials', function () {
     $generation = stored();
 
