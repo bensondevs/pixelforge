@@ -33,10 +33,28 @@ class PixelforgeServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->registerConfig();
+        $this->registerServices();
+        $this->registerSeams();
+        $this->registerPricing();
+        $this->registerDriver();
+        $this->registerCommands();
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
+    }
+
+    protected function registerConfig(): void
+    {
         // Secrets and the base URL stay in config/ai.php's provider block, which is what the
         // AI SDK hands the provider; this file carries only the module's non-secret knobs.
         $this->mergeConfigFrom(__DIR__ . '/../../config/pixelforge.php', 'pixelforge');
+    }
 
+    protected function registerServices(): void
+    {
         // Scoped rather than singleton: one request should read one configuration snapshot, but
         // the next queue job must see a rotated key without a redeploy.
         $this->app->scoped(PixelforgeConfig::class);
@@ -48,7 +66,10 @@ class PixelforgeServiceProvider extends ServiceProvider
         // test or a later phase that swaps one of the two seams mid-request must not be stuck
         // with the instance the container built before the swap.
         $this->app->bind(PixelforgeImageGateway::class);
+    }
 
+    protected function registerSeams(): void
+    {
         // The three seams another module rebinds without touching the gateway: how a generation's state
         // is learned, who hears about it once it stops moving, and where the local half of a usage
         // comparison comes from. bindIf and not bind, because composer registers this module last -
@@ -58,7 +79,10 @@ class PixelforgeServiceProvider extends ServiceProvider
         $this->app->bindIf(WatchesProviderGeneration::class, HttpGenerationWatcher::class);
         $this->app->bindIf(ObservesTerminalGeneration::class, NullTerminalGenerationObserver::class);
         $this->app->bindIf(ProvidesRecordedDailyCost::class, NullRecordedDailyCost::class);
+    }
 
+    protected function registerPricing(): void
+    {
         // Where finance gets its rates. Its own default reads config/finance.php, and this module -
         // which depends on it, and so registers after it - replaces that with the provider's published
         // table. The cache wrapper is not optional: an estimate is priced on every request, and
@@ -83,7 +107,10 @@ class PixelforgeServiceProvider extends ServiceProvider
                 $app->make(ConfigPricingSnapshot::class),
             ),
         );
+    }
 
+    protected function registerDriver(): void
+    {
         // The SDK has no idea what Pixelforge is until this module boots: Ai::extend() registers the
         // driver, and config/ai.php's providers.pixelforge.driver picks it up by name. The manager
         // adds the instance name to the config it hands over, which is what Provider::name() quotes.
@@ -91,7 +118,10 @@ class PixelforgeServiceProvider extends ServiceProvider
             'pixelforge',
             fn ($app, array $config): PixelforgeProvider => new PixelforgeProvider($config, $app->make(Dispatcher::class)),
         );
+    }
 
+    protected function registerCommands(): void
+    {
         // The operator-facing half of the module: what a deploy can check, what the scheduler runs, and
         // what an admin can reconcile by hand. Only refresh-pricing is scheduled; see routes/console.php.
         $this->commands([
@@ -99,10 +129,5 @@ class PixelforgeServiceProvider extends ServiceProvider
             RefreshPricing::class,
             ReconcileUsage::class,
         ]);
-    }
-
-    public function boot(): void
-    {
-        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
     }
 }
