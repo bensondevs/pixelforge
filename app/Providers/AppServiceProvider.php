@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Policies\GenerationPolicy;
 use Bavix\Wallet\WalletConfigure;
 use Carbon\CarbonImmutable;
@@ -36,12 +37,23 @@ class AppServiceProvider extends ServiceProvider
      *
      * Policy discovery looks next to the model, and the model lives in a module namespace with no
      * Policies directory of its own, so a generation would silently fall back to "nobody may see it"
-     * - or worse, to whatever a later auto-discovered class decided. One named line here is also the
-     * only place to add the admin gate when the spend report arrives.
+     * - or worse, to whatever a later auto-discovered class decided. One named line here is the only
+     * place any of it is wired.
+     *
+     * `Gate::before()` is the part to read twice. Returning true for an admin short-circuits every
+     * policy in the app, `GenerationPolicy` included, so an admin can open somebody else's generation
+     * and read their prompt: that is the point of an operator account in a support tool, and it is the
+     * reason the spend report is the only admin screen this brief asks for. It is a privacy exception,
+     * not an absence of one - which is why `User::isAdmin()` is the single thing that grants it, and
+     * why the flag is not fillable.
      */
     protected function configureAuthorization(): void
     {
         Gate::policy(Generation::class, GenerationPolicy::class);
+
+        Gate::define('admin', fn (User $user): bool => $user->isAdmin());
+
+        Gate::before(fn (?User $user): ?bool => $user?->isAdmin() === true ? true : null);
     }
 
     /**

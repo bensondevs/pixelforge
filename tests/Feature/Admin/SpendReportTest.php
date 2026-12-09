@@ -1,0 +1,244 @@
+<?php
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
+use PromptEdit\Generations\Enums\GenerationStatus;
+use PromptEdit\Generations\Models\Generation;
+
+/**
+ * The operator's spend report, and the admin flag that opens it.
+ *
+ * Every number here is pinned against the factory's own succeeded state: seven cents charged against
+ * $0.055370000 of provider cost, so a day of three is 21 cents against 166110000 nanodollars and a
+ * profit of four cents once the day's cost is rounded up as a whole. The rounding is deliberately
+ * checked at the day, not per row: summing rounded rows is how a report drifts away from the bill.
+ *
+ * The two halves of the commit are the report and who may see it. `is_admin` is the only gate on the
+ * only page that reads everybody's money, so it is pinned as not-fillable - the profile form must not
+ * be able to promote the person using it.
+ */
+beforeEach(function () {
+    // admin/SpendReport.vue is commit 22's work; the props are what is pinned here.
+    $this->withoutVite();
+});
+
+it('redirects a guest and refuses a signed-in user who is not an admin', function () {
+    $this->get(route('admin.report'))->assertRedirect(route('login'));
+
+    $this->actingAs(User::factory()->create())->get(route('admin.report'))->assertForbidden();
+});
+
+it('sends an unverified admin to the verification notice, because the route group runs in order', function () {
+    $admin = User::factory()->admin()->unverified()->create();
+
+    $this->actingAs($admin)->get(route('admin.report'))->assertRedirect(route('verification.notice'));
+});
+
+it('totals what this app charged against what the provider cost, per UTC day', function () {
+    $admin = User::factory()->admin()->create();
+    $reporter = User::factory()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->addHours(9)]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create([
+        'completed_at' => $today->addHours(23)->addMinutes(59)->addSeconds(59),
+    ]);
+    Generation::factory()->for($reporter, 'user')->succeeded()->create(['completed_at' => $today->addHours(11)]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->subDay()->addHours(8)]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/SpendReport', false)
+            ->has('days', 2)
+            ->where('days.0.date', $today->subDay()->format('Y-m-d'))
+            ->where('days.0.generations', 1)
+            ->where('days.0.chargedCents', 7)
+            ->where('days.0.charged', '$0.07')
+            ->where('days.0.providerCostNanodollars', 55_370_000)
+            ->where('days.0.providerCostUsd', '0.055370000')
+            ->where('days.0.profitCents', 1)
+            ->where('days.0.profit', '$0.01')
+            ->where('days.1.date', $today->format('Y-m-d'))
+            ->where('days.1.generations', 3)
+            ->where('days.1.chargedCents', 21)
+            ->where('days.1.charged', '$0.21')
+            ->where('days.1.providerCostNanodollars', 166_110_000)
+            ->where('days.1.profitCents', 4)
+            ->has('users', 2)
+            ->where('users.0.id', $admin->getKey())
+            ->where('users.0.name', $admin->name)
+            ->where('users.0.email', $admin->email)
+            ->where('users.0.generations', 3)
+            ->where('users.0.chargedCents', 21)
+            ->where('users.0.profitCents', 4)
+            ->where('users.1.id', $reporter->getKey())
+            ->where('users.1.generations', 1)
+            ->where('users.1.chargedCents', 7)
+            ->where('totals.generations', 4)
+            ->where('totals.chargedCents', 28)
+            ->where('totals.charged', '$0.28')
+            ->where('totals.providerCostNanodollars', 221_480_000)
+            ->where('totals.profitCents', 5)
+            ->where('from', $today->subDays(29)->format('Y-m-d'))
+            ->where('to', $today->format('Y-m-d')),
+        );
+});
+
+it('counts a generation on the UTC day it finished, not the day it was asked for', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create([
+        'created_at' => $today->subHours(4),
+        'submitted_at' => $today->subHours(4),
+        'started_at' => $today->addMinutes(30),
+        'completed_at' => $today->addHours(2),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('days', 1)
+            ->where('days.0.date', $today->format('Y-m-d'))
+            ->where('days.0.generations', 1),
+        );
+});
+
+it('falls back to the day the row was written when no provider timestamp arrived', function () {
+    $admin = User::factory()->admin()->create();
+    $written = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create([
+        'created_at' => $written,
+        'completed_at' => null,
+        'settled_at' => null,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('days', 1)
+            ->where('days.0.date', $written->format('Y-m-d'))
+            ->where('days.0.generations', 1)
+            ->where('days.0.chargedCents', 7),
+        );
+});
+
+it('leaves rows that never settled, and rows that failed, out of the money', function () {
+    $admin = User::factory()->admin()->create();
+
+    Generation::factory()->for($admin, 'user')->failed()->create();
+    Generation::factory()->for($admin, 'user')->queued()->create();
+    Generation::factory()->for($admin, 'user')->create(['status' => GenerationStatus::Submitting]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('days', 0)
+            ->has('users', 0)
+            ->where('totals.generations', 0)
+            ->where('totals.chargedCents', 0)
+            ->where('totals.providerCostNanodollars', 0)
+            ->where('totals.profitCents', 0)
+            ->where('totals.charged', '$0.00'),
+        );
+});
+
+it('defaults to the last thirty UTC days and leaves older spend off the page', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create([
+        'completed_at' => $today->subDays(29),
+    ]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create([
+        'completed_at' => $today->subDays(30)->subSeconds(1),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('days', 2)
+            ->where('totals.generations', 2)
+            ->where('from', $today->subDays(29)->format('Y-m-d')),
+        );
+});
+
+it('narrows to the window the operator asked for', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->subDays(20)]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->subDays(10)]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report', [
+            'from' => $today->subDays(12)->format('Y-m-d'),
+            'to' => $today->subDays(8)->format('Y-m-d'),
+        ]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('days', 1)
+            ->where('days.0.date', $today->subDays(10)->format('Y-m-d'))
+            ->where('totals.generations', 1)
+            ->where('from', $today->subDays(12)->format('Y-m-d'))
+            ->where('to', $today->subDays(8)->format('Y-m-d')),
+        );
+});
+
+it('refuses a window that runs backwards instead of guessing which one was meant', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    $this->actingAs($admin)
+        ->get(route('admin.report', [
+            'from' => $today->format('Y-m-d'),
+            'to' => $today->subDay()->format('Y-m-d'),
+        ]))
+        ->assertRedirect()
+        ->assertSessionHasErrors('from');
+});
+
+it('refuses an endpoint that is not a date at all', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.report', ['from' => 'last tuesday-ish']))
+        ->assertRedirect()
+        ->assertSessionHasErrors('from');
+
+    $this->actingAs($admin)
+        ->get(route('admin.report', ['to' => '2026-13-45']))
+        ->assertRedirect()
+        ->assertSessionHasErrors('to');
+});
+
+it('marks a new account as nobody special and keeps the flag out of mass assignment', function () {
+    $user = User::factory()->create();
+
+    expect($user->isAdmin())->toBeFalse()
+        ->and($user->fresh()->is_admin)->toBeFalse()
+        ->and(User::factory()->admin()->create()->isAdmin())->toBeTrue();
+
+    $user->fill(['is_admin' => true]);
+
+    // Not staged, not merely cast: the key never reached the attribute array at all.
+    expect($user->isAdmin())->toBeFalse()
+        ->and($user->isDirty('is_admin'))->toBeFalse();
+});
+
+it('lets an admin reach a generation belonging to someone else, which is what the bypass is for', function () {
+    $admin = User::factory()->admin()->create();
+    $generation = Generation::factory()->for(User::factory()->create(), 'user')->create();
+
+    $this->actingAs($admin)
+        ->get(route('generations.show', $generation))
+        ->assertOk();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('generations.show', $generation))
+        ->assertForbidden();
+});

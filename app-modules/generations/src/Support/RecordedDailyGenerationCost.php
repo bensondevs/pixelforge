@@ -32,9 +32,15 @@ final readonly class RecordedDailyGenerationCost implements ProvidesRecordedDail
      * The utc day a generation is counted on, as SQL.
      *
      * Written out once because the select, the filter and the grouping have to name the same expression,
-     * and a third spelling that drifted from the other two would misplace spend rather than show it.
+     * and a third spelling that drifted from the other two would misplace spend rather than show it. It
+     * is public because `DailySpendReport` groups by it too: the spend page and this reconciliation answer
+     * the same question from two sides, so a day boundary they disagreed on would look like drift in the
+     * bill rather than drift in the query.
+     *
+     * Both columns are qualified with the table for the same reason: the report joins `users`, which has a
+     * `created_at` of its own, and an unqualified name would make that query fail on the spot.
      */
-    private const DAY = 'date(coalesce(completed_at, created_at))';
+    public const DAY = 'date(coalesce(generations.completed_at, generations.created_at))';
 
     /**
      * @return array<string, int>

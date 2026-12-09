@@ -47,6 +47,20 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the model may see the operator's spend report.
+     *
+     * A state rather than an attribute every test passes: `is_admin` is not fillable on the model, so
+     * this is the only way to raise the flag without going through the database, and it keeps the
+     * privilege out of the definition - a default factory user is somebody's customer.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static

@@ -24,6 +24,7 @@ use PromptEdit\Finance\Concerns\HasCredits;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property bool $is_admin
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -39,13 +40,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser, Wall
     use HasCredits;
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory; /** Credits live in the user's "credits" wallet, owned by the finance module. */
+    use HasFactory;
+
+    /** Credits live in the user's "credits" wallet, owned by the finance module. */
     use HasWallet;
+
     use HasWallets;
     use Notifiable;
-
     use PasskeyAuthenticatable;
-
     use TwoFactorAuthenticatable;
 
     /**
@@ -58,7 +60,21 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser, Wall
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether this account may see the operator's spend report.
+     *
+     * The cast would already give a boolean for any row that came from the database, but a model built
+     * in memory - a factory mid-flight, a `new User` in a test - has no value for the column at all, and
+     * "not an admin" has to be the answer to that too. Casting the read rather than trusting the column
+     * is what keeps the privilege defaulting to the safe side wherever the row came from.
+     */
+    public function isAdmin(): bool
+    {
+        return (bool) $this->getAttribute('is_admin');
     }
 }
