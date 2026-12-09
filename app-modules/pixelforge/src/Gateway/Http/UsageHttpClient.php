@@ -33,7 +33,10 @@ final class UsageHttpClient extends AbstractHttpClient
         $days = (int) floor($start->diffInDays($end)) + 1;
 
         if ($days < 1 || $days > $this->config->maxUsageDays()) {
-            throw DateRangeTooLong::window($days, $this->config->maxUsageDays());
+            throw DateRangeTooLong::window(
+                days: $days,
+                limit: $this->config->maxUsageDays(),
+            );
         }
 
         $response = $this->send(
