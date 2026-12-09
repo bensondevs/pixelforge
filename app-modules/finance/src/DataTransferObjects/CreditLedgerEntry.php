@@ -7,7 +7,6 @@ namespace PromptEdit\Finance\DataTransferObjects;
 use App\Models\Transaction;
 use DateTimeInterface;
 use PromptEdit\Finance\Enums\CreditTransactionType;
-use PromptEdit\Finance\Support\CreditFormatter;
 
 /**
  * One row of the user's credit history, ready for the credits page.
@@ -32,18 +31,17 @@ final readonly class CreditLedgerEntry
 
     public static function fromTransaction(Transaction $transaction): self
     {
-        $meta = $transaction->meta;
-        $amountCents = $transaction->amount_int;
+        $credit = $transaction->credit();
 
         return new self(
             id: $transaction->getKey(),
-            type: $type = $meta->type,
-            amountCents: $amountCents,
-            generationId: $meta->generationId,
-            description: $meta->description,
-            label: $type?->label() ?? 'Entry',
-            formattedAmount: CreditFormatter::signed($amountCents),
-            createdAt: $transaction->created_at ?? now(),
+            type: $credit->type(),
+            amountCents: $credit->amountCents(),
+            generationId: $credit->generationId(),
+            description: $credit->description(),
+            label: $credit->label(),
+            formattedAmount: $credit->formattedAmount(),
+            createdAt: $credit->createdAt(),
         );
     }
 

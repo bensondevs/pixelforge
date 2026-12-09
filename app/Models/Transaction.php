@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Bavix\Wallet\Models\Transaction as BavixTransaction;
 use Override;
+use PromptEdit\Finance\Support\CreditTransaction;
 
 /**
  * The ledger row, read the way this app actually uses it.
@@ -28,6 +29,14 @@ final class Transaction extends BavixTransaction
         return array_merge(parent::casts(), [
             'meta' => TransactionMeta::class,
         ]);
+    }
+
+    /**
+     * The credit vocabulary of this row, read once.
+     */
+    public function credit(): CreditTransaction
+    {
+        return new CreditTransaction($this);
     }
 
     /**

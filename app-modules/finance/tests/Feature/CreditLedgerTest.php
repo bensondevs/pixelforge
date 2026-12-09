@@ -223,14 +223,16 @@ class CreditLedgerTest extends TestCase
     public function it_exposes_the_generation_a_charge_belongs_to(): void
     {
         $user = $this->user();
-        $ledger = app(CreditLedger::class);
 
         $hold = app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 12345);
 
         $this->assertInstanceOf(Transaction::class, $hold);
-        $this->assertSame(12345, $ledger->generationId($hold));
-        $this->assertSame(CreditTransactionType::Hold, $ledger->typeOf($hold));
-        $this->assertSame(-47, $ledger->signedAmount($hold));
+
+        $credit = $hold->credit();
+
+        $this->assertSame(12345, $credit->generationId());
+        $this->assertSame(CreditTransactionType::Hold, $credit->type());
+        $this->assertSame(-47, $credit->amountCents());
         $this->assertSame(1, Transaction::query()->where('meta->generation_id', 12345)->count());
     }
 

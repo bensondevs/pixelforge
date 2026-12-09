@@ -55,25 +55,6 @@ final readonly class CreditLedger
     }
 
     /**
-     * bavix already stores withdrawals as negative amounts, so the ledger sum is
-     * the balance and the entry amount needs no sign flipping here.
-     */
-    public function signedAmount(Transaction $transaction): int
-    {
-        return $transaction->amount_int;
-    }
-
-    public function typeOf(Transaction $transaction): ?CreditTransactionType
-    {
-        return $transaction->meta->type;
-    }
-
-    public function generationId(Transaction $transaction): ?int
-    {
-        return $transaction->meta->generationId;
-    }
-
-    /**
      * Credits withdrawn as a hold that have not been given back yet.
      */
     public function reservedCents(User $user): int
