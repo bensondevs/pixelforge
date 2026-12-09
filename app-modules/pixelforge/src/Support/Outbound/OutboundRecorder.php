@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Support;
+namespace PromptEdit\Pixelforge\Support\Outbound;
 
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Support\Config;
 use Throwable;
 
 /**
@@ -43,7 +44,7 @@ final class OutboundRecorder
      */
     private const int EXCEPTION_LIMIT = 1000;
 
-    public function __construct(private readonly PixelforgeConfig $config) {}
+    public function __construct(private readonly Config $config) {}
 
     /**
      * @param  array<string, string>  $requestHeaders  exactly what went on the wire, pre-masking

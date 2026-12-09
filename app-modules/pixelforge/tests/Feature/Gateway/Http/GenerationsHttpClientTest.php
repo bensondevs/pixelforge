@@ -14,7 +14,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
-use PromptEdit\Pixelforge\Support\OutboundRecorder;
+use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;

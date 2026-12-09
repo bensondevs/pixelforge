@@ -27,7 +27,7 @@ use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
 use PromptEdit\Pixelforge\Exceptions\Generation\TimedOutWaitingForGeneration;
 use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
 
 /**
  * Where an asynchronous provider meets a synchronous contract.
@@ -49,7 +49,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         private GenerationsHttpClient $generations,
         private WatchesProviderGeneration $watcher,
         private ObservesTerminalGeneration $observer,
-        private PixelforgeConfig $config,
+        private Config $config,
     ) {}
 
     /**

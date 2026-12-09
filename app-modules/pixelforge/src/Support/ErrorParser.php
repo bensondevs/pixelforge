@@ -35,7 +35,7 @@ use Throwable;
  * payloads and retries inline, which would fight the `Retry-After`-aware backoff the queue job
  * needs. Only its exception vocabulary is borrowed.
  */
-final class PixelforgeErrorParser
+final class ErrorParser
 {
     public static function from(Throwable $e, string $providerName): Throwable
     {

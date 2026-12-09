@@ -13,7 +13,7 @@ use Laravel\Ai\Providers\Concerns\GeneratesImages;
 use Laravel\Ai\Providers\Concerns\HasImageGateway;
 use Laravel\Ai\Providers\Provider;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
 
 /**
  * The Pixelforge provider the AI SDK hands to `Image::of(...)->generate('pixelforge')`.
@@ -70,7 +70,7 @@ final class PixelforgeProvider extends Provider implements ImageProvider
     {
         $model = Arr::get($this->config, 'model');
 
-        return is_string($model) && filled($model) ? $model : PixelforgeConfig::DEFAULT_MODEL;
+        return is_string($model) && filled($model) ? $model : Config::DEFAULT_MODEL;
     }
 
     /**

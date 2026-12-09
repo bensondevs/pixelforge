@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Feature\Support;
+namespace PromptEdit\Pixelforge\Tests\Feature\Support\Pricing;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
-use PromptEdit\Pixelforge\Support\HttpPricingSnapshot;
+use PromptEdit\Pixelforge\Support\Pricing\HttpPricingSnapshot;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;

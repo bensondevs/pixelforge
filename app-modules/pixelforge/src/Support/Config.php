@@ -19,7 +19,7 @@ use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
  * (`assertReady()`), because constructing a provider during container boot must never fail
  * an unrelated request.
  */
-final class PixelforgeConfig
+final class Config
 {
     public const string DEFAULT_BASE_URL = 'https://pixelforge.promptedit.dev/v1';
 

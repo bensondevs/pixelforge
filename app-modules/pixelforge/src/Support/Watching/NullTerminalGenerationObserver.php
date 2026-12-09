@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Support;
+namespace PromptEdit\Pixelforge\Support\Watching;
 
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;

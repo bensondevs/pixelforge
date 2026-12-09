@@ -15,7 +15,7 @@ use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;
@@ -80,7 +80,7 @@ it('calls the configured model the default, without ever sending it', function (
     config()->set('ai.providers.pixelforge.model', null);
 
     expect(app(AiManager::class)->forgetInstance('pixelforge')->instance('pixelforge')->defaultImageModel())
-        ->toBe(PixelforgeConfig::DEFAULT_MODEL);
+        ->toBe(Config::DEFAULT_MODEL);
 
     Http::fake(providerApi());
 

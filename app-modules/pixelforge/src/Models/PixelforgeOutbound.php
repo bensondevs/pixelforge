@@ -11,7 +11,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 /**
  * One recorded call to the Pixelforge API.
  *
- * The row is written by {@see \PromptEdit\Pixelforge\Support\OutboundRecorder} and read by the
+ * The row is written by {@see \PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder} and read by the
  * admin request log, which is the only way to answer "what did we actually send?" after the
  * fact. Everything secret-shaped has already been masked or dropped by the time it gets here, so
  * this table can be kept, dumped and browsed without a second thought about credentials.

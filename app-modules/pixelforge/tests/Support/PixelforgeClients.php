@@ -7,8 +7,8 @@ namespace PromptEdit\Pixelforge\Tests\Support;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
-use PromptEdit\Pixelforge\Support\OutboundRecorder;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
+use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 
 /**
  * Builders for the classes that talk to a faked Pixelforge.
@@ -16,7 +16,7 @@ use PromptEdit\Pixelforge\Support\PixelforgeConfig;
  * Most HTTP tests resolve the client out of the container, which is how the app runs them and
  * what proves the module's bindings exist. The tests that need a *different* configuration -
  * no api key, recording switched off - cannot do that, because the bindings are scoped and
- * beforeEach has already frozen one PixelforgeConfig for the scope. Those build the client by
+ * beforeEach has already frozen one Config for the scope. Those build the client by
  * hand, which keeps the constructor signature honest as a side effect.
  *
  * `pixelforge.test` instead of the documented host means a test that forgets to fake the
@@ -50,9 +50,9 @@ final class PixelforgeClients
      * @param  array<string, mixed>  $provider
      * @param  array<string, mixed>  $module
      */
-    public static function config(array $provider = [], array $module = []): PixelforgeConfig
+    public static function config(array $provider = [], array $module = []): Config
     {
-        return new PixelforgeConfig(
+        return new Config(
             provider: self::provider($provider),
             services: [],
             module: ['outbound_body_limit' => 20_000] + $module,

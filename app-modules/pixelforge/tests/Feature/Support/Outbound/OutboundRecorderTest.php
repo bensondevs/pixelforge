@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Feature\Support;
+namespace PromptEdit\Pixelforge\Tests\Feature\Support\Outbound;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
-use PromptEdit\Pixelforge\Support\OutboundRecorder;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
+use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;
 
@@ -32,7 +32,7 @@ uses(TestCase::class, RefreshDatabase::class);
  */
 function recorder(array $module = []): OutboundRecorder
 {
-    return new OutboundRecorder(new PixelforgeConfig(
+    return new OutboundRecorder(new Config(
         provider: [
             'key' => 'pk_live_0123456789abcdef',
             'url' => 'https://pixelforge.test/v1',

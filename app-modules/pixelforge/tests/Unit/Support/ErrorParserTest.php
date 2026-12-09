@@ -21,7 +21,7 @@ use PromptEdit\Pixelforge\Exceptions\Transport\RateLimited;
 use PromptEdit\Pixelforge\Exceptions\Transport\RequestFailed;
 use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
-use PromptEdit\Pixelforge\Support\PixelforgeErrorParser;
+use PromptEdit\Pixelforge\Support\ErrorParser;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use RuntimeException;
 
@@ -56,7 +56,7 @@ function failedCall(string $body, int $status = 400, array $headers = []): Reque
 
 function mapped(string $body, int $status = 400, array $headers = []): \Throwable
 {
-    return PixelforgeErrorParser::from(failedCall($body, $status, $headers), 'pixelforge');
+    return ErrorParser::from(failedCall($body, $status, $headers), 'pixelforge');
 }
 
 it('maps every documented failure onto the exception the sdk expects', function (
@@ -192,7 +192,7 @@ it('keeps a request it cannot parse with the status and a snippet of the body', 
 it('maps an unreachable provider to a failoverable connection exception', function () {
     $connection = new ConnectionException('Could not resolve host: pixelforge.test');
 
-    $thrown = PixelforgeErrorParser::from($connection, 'pixelforge');
+    $thrown = ErrorParser::from($connection, 'pixelforge');
 
     expect($thrown)->toBeInstanceOf(ProviderConnectionException::class)
         ->and($thrown)->toBeInstanceOf(FailoverableException::class)
@@ -204,7 +204,7 @@ it('passes through anything that is not a provider response', function () {
     // it behind a failover that cannot fix it.
     $bug = new RuntimeException('cannot decode payload');
 
-    expect(PixelforgeErrorParser::from($bug, 'pixelforge'))->toBe($bug);
+    expect(ErrorParser::from($bug, 'pixelforge'))->toBe($bug);
 });
 
 it('still gives the sdk an exception when the error envelope is empty', function () {

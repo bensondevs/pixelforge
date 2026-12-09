@@ -21,9 +21,9 @@ use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
  * cheaply, and both directions of clock skew count - a stamp from the future is as unverifiable as
  * one from last week.
  */
-final readonly class PixelforgeSignatureVerifier
+final readonly class SignatureVerifier
 {
-    public function __construct(private PixelforgeConfig $config) {}
+    public function __construct(private Config $config) {}
 
     /**
      * @param  string  $signatureHeader  the `Pixelforge-Signature` header, exactly as received

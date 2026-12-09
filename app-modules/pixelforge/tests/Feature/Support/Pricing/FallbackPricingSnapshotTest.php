@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Tests\Feature\Support;
+namespace PromptEdit\Pixelforge\Tests\Feature\Support\Pricing;
 
 use Illuminate\Support\Facades\Log;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\ConfigPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
 use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
-use PromptEdit\Pixelforge\Support\FallbackPricingSnapshot;
+use PromptEdit\Pixelforge\Support\Pricing\FallbackPricingSnapshot;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use RuntimeException;
 use Tests\TestCase;

@@ -9,9 +9,9 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Uri;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Support\OutboundRecorder;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
-use PromptEdit\Pixelforge\Support\PixelforgeErrorParser;
+use PromptEdit\Pixelforge\Support\Config;
+use PromptEdit\Pixelforge\Support\ErrorParser;
+use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 use Throwable;
 
 /**
@@ -50,7 +50,7 @@ abstract class AbstractHttpClient
     protected ?Response $lastResponse = null;
 
     public function __construct(
-        protected readonly PixelforgeConfig $config,
+        protected readonly Config $config,
         protected readonly OutboundRecorder $recorder,
     ) {}
 
@@ -58,7 +58,7 @@ abstract class AbstractHttpClient
      * One call, timed, logged and translated before it returns or throws.
      *
      * A non-2xx response and a dead connection never reach the caller as guzzle exceptions: they go
-     * through PixelforgeErrorParser first, so whatever a client throws is already in the AI SDK's
+     * through ErrorParser first, so whatever a client throws is already in the AI SDK's
      * vocabulary and already says whether retrying could help.
      *
      * @param  array<string, mixed>  $options  Guzzle request options; `query` is folded into the url
@@ -105,7 +105,7 @@ abstract class AbstractHttpClient
         } catch (Throwable $throwable) {
             $this->record($kind, $method, $url, $headers, $options, null, $throwable, $started, $providerGenerationId);
 
-            throw PixelforgeErrorParser::from($throwable, $this->providerName);
+            throw ErrorParser::from($throwable, $this->providerName);
         }
     }
 

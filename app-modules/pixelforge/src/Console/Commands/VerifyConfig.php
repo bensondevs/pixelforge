@@ -9,7 +9,7 @@ use Laravel\Ai\AiManager;
 use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\PixelforgeProvider;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
 use Throwable;
 
 /**
@@ -30,7 +30,7 @@ final class VerifyConfig extends Command
 
     protected $description = 'Report how this installation would talk to Pixelforge';
 
-    public function handle(PixelforgeConfig $config, PricingHttpClient $pricing, AiManager $ai): int
+    public function handle(Config $config, PricingHttpClient $pricing, AiManager $ai): int
     {
         $this->line('  base url        ' . $config->baseUrl());
         $this->line('  api key         ' . self::redacted($config->apiKey()));

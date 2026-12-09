@@ -21,13 +21,13 @@ use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
-use PromptEdit\Pixelforge\Support\FallbackPricingSnapshot;
-use PromptEdit\Pixelforge\Support\HttpGenerationWatcher;
-use PromptEdit\Pixelforge\Support\HttpPricingSnapshot;
-use PromptEdit\Pixelforge\Support\NullRecordedDailyCost;
-use PromptEdit\Pixelforge\Support\NullTerminalGenerationObserver;
-use PromptEdit\Pixelforge\Support\OutboundRecorder;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
+use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
+use PromptEdit\Pixelforge\Support\Pricing\FallbackPricingSnapshot;
+use PromptEdit\Pixelforge\Support\Pricing\HttpPricingSnapshot;
+use PromptEdit\Pixelforge\Support\Watching\HttpGenerationWatcher;
+use PromptEdit\Pixelforge\Support\Watching\NullRecordedDailyCost;
+use PromptEdit\Pixelforge\Support\Watching\NullTerminalGenerationObserver;
 
 class PixelforgeServiceProvider extends ServiceProvider
 {
@@ -57,7 +57,7 @@ class PixelforgeServiceProvider extends ServiceProvider
     {
         // Scoped rather than singleton: one request should read one configuration snapshot, but
         // the next queue job must see a rotated key without a redeploy.
-        $this->app->scoped(PixelforgeConfig::class);
+        $this->app->scoped(Config::class);
         $this->app->scoped(OutboundRecorder::class);
         $this->app->scoped(GenerationsHttpClient::class);
         $this->app->scoped(PricingHttpClient::class);
@@ -97,7 +97,7 @@ class PixelforgeServiceProvider extends ServiceProvider
             CachedPricingSnapshot::class,
             fn ($app): CachedPricingSnapshot => new CachedPricingSnapshot(
                 $app->make(HttpPricingSnapshot::class),
-                $app->make(PixelforgeConfig::class)->pricingCacheKey(),
+                $app->make(Config::class)->pricingCacheKey(),
             ),
         );
         $this->app->scoped(

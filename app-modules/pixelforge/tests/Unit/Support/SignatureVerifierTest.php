@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Tests\Unit\Support;
 
 use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
-use PromptEdit\Pixelforge\Support\PixelforgeSignatureVerifier;
+use PromptEdit\Pixelforge\Support\SignatureVerifier;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 
@@ -18,9 +18,9 @@ use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
  * against a signature produced by `sign()` rather than a hard-coded digest, so the expected value
  * comes from an independent path and the format is pinned by the same code that reads it.
  */
-function verifier(array $provider = [], array $module = []): PixelforgeSignatureVerifier
+function verifier(array $provider = [], array $module = []): SignatureVerifier
 {
-    return new PixelforgeSignatureVerifier(PixelforgeClients::config($provider, $module));
+    return new SignatureVerifier(PixelforgeClients::config($provider, $module));
 }
 
 function webhookBody(): string

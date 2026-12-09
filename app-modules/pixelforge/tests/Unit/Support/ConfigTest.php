@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Tests\Unit\Support;
 
 use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
-use PromptEdit\Pixelforge\Support\PixelforgeConfig;
+use PromptEdit\Pixelforge\Support\Config;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -35,7 +35,7 @@ const PIXELFORGE_PROVIDER = [
 ];
 
 it('reads the sdk provider block as the primary source', function () {
-    $config = new PixelforgeConfig(provider: PIXELFORGE_PROVIDER);
+    $config = new Config(provider: PIXELFORGE_PROVIDER);
 
     expect($config->baseUrl())->toBe('https://pixelforge.promptedit.dev/v1')
         ->and($config->apiKey())->toBe('pk_live_0123456789abcdef')
@@ -47,13 +47,13 @@ it('reads the sdk provider block as the primary source', function () {
 });
 
 it('never turns a trailing slash into a double slashed url', function () {
-    $config = new PixelforgeConfig(provider: ['url' => 'https://pixelforge.promptedit.dev/v1/']);
+    $config = new Config(provider: ['url' => 'https://pixelforge.promptedit.dev/v1/']);
 
     expect($config->baseUrl())->toBe('https://pixelforge.promptedit.dev/v1');
 });
 
 it('falls back to the services block for a key the provider block omits', function () {
-    $config = new PixelforgeConfig(
+    $config = new Config(
         provider: ['key' => 'pk_from_ai'],
         services: [
             'key' => 'pk_from_services',
@@ -73,7 +73,7 @@ it('falls back to the services block for a key the provider block omits', functi
 });
 
 it('keeps the documented defaults when no configuration exists', function () {
-    $config = new PixelforgeConfig(provider: [], services: [], module: []);
+    $config = new Config(provider: [], services: [], module: []);
 
     expect($config->baseUrl())->toBe('https://pixelforge.promptedit.dev/v1')
         ->and($config->apiKey())->toBeNull()
@@ -91,14 +91,14 @@ it('keeps the documented defaults when no configuration exists', function () {
 });
 
 it('lets the module file override the http timeout but the provider block beat the default', function () {
-    expect((new PixelforgeConfig(provider: ['timeout' => 15], module: ['http_timeout' => 7]))->httpTimeout())
+    expect((new Config(provider: ['timeout' => 15], module: ['http_timeout' => 7]))->httpTimeout())
         ->toBe(7)
-        ->and((new PixelforgeConfig(provider: ['timeout' => 15]))->httpTimeout())->toBe(15);
+        ->and((new Config(provider: ['timeout' => 15]))->httpTimeout())->toBe(15);
 });
 
 it('switches recording off without touching anything else', function () {
-    expect((new PixelforgeConfig(provider: [], module: []))->recordsOutbounds())->toBeTrue()
-        ->and((new PixelforgeConfig(provider: [], module: ['record_outbounds' => false]))->recordsOutbounds())->toBeFalse();
+    expect((new Config(provider: [], module: []))->recordsOutbounds())->toBeTrue()
+        ->and((new Config(provider: [], module: ['record_outbounds' => false]))->recordsOutbounds())->toBeFalse();
 });
 
 it('reads the running application config when given nothing', function () {
@@ -106,7 +106,7 @@ it('reads the running application config when given nothing', function () {
     config()->set('services.pixelforge', []);
     config()->set('pixelforge.record_outbounds', false);
 
-    $config = new PixelforgeConfig;
+    $config = new Config;
 
     expect($config->apiKey())->toBe('pk_config')
         ->and($config->baseUrl())->toBe('https://config.test/v1')
@@ -114,14 +114,14 @@ it('reads the running application config when given nothing', function () {
 });
 
 it('names everything that is missing rather than the first thing it hit', function () {
-    $config = new PixelforgeConfig(provider: [], services: [], module: []);
+    $config = new Config(provider: [], services: [], module: []);
 
     expect($config->missingKeys())->toBe(['key'])
         ->and(fn () => $config->assertReady())->toThrow(NotConfigured::class, 'PIXELFORGE_API_KEY');
 });
 
 it('is ready once the key is present', function () {
-    $config = new PixelforgeConfig(provider: PIXELFORGE_PROVIDER);
+    $config = new Config(provider: PIXELFORGE_PROVIDER);
 
     expect($config->missingKeys())->toBe([]);
 
