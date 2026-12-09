@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Actions\Wallet;
 
+use App\Models\Transaction;
 use App\Models\User;
 use Bavix\Wallet\Enums\TransactionType;
 use Bavix\Wallet\Exceptions\BalanceIsEmpty;
 use Bavix\Wallet\Exceptions\InsufficientFunds;
-use Bavix\Wallet\Models\Transaction;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
@@ -61,12 +61,12 @@ final class HoldCredits
             }
 
             try {
-                return $wallet->withdraw($amountCents, CreditTransactionMeta::build(
+                return Transaction::resolve($wallet->withdraw($amountCents, CreditTransactionMeta::build(
                     type: CreditTransactionType::Hold,
                     idempotencyKey: $idempotencyKey,
                     generationId: $generationId,
                     extra: $extraMeta,
-                ));
+                )));
             } catch (BalanceIsEmpty|InsufficientFunds $exception) {
                 // Another request spent the balance between the check and the
                 // write; the package refused it, so report it as our own error.

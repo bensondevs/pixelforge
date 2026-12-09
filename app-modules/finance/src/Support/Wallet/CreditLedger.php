@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Support\Wallet;
 
+use App\Models\Transaction;
 use App\Models\User;
 use App\Scopes\Confirmed;
-use Bavix\Wallet\Models\Transaction;
 use Bavix\Wallet\Models\Wallet;
 use Illuminate\Database\Eloquent\Builder;
 use PromptEdit\Finance\DataTransferObjects\CreditLedgerEntry;
@@ -60,19 +60,17 @@ final class CreditLedger
      */
     public function signedAmount(Transaction $transaction): int
     {
-        return (int) $transaction->amount;
+        return $transaction->amount_int;
     }
 
     public function typeOf(Transaction $transaction): ?CreditTransactionType
     {
-        return CreditTransactionType::tryFrom((string) data_get($transaction->meta, 'type'));
+        return $transaction->meta->type;
     }
 
     public function generationId(Transaction $transaction): ?int
     {
-        $generationId = data_get($transaction->meta, 'generation_id');
-
-        return is_numeric($generationId) ? (int) $generationId : null;
+        return $transaction->meta->generationId;
     }
 
     /**

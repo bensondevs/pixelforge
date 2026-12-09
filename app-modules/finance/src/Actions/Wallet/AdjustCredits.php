@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Actions\Wallet;
 
+use App\Models\Transaction;
 use App\Models\User;
 use Bavix\Wallet\Enums\TransactionType;
-use Bavix\Wallet\Models\Transaction;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 use PromptEdit\Finance\Support\Wallet\CreditTransactionMeta;
@@ -54,7 +54,7 @@ final readonly class AdjustCredits
                 $wallet,
                 $idempotencyKey,
                 TransactionType::Deposit,
-                fn (): Transaction => $wallet->deposit($amountCents, $meta),
+                fn (): Transaction => Transaction::resolve($wallet->deposit($amountCents, $meta)),
             );
         }
 
@@ -62,7 +62,7 @@ final readonly class AdjustCredits
             $wallet,
             $idempotencyKey,
             TransactionType::Withdraw,
-            fn (): Transaction => $wallet->forceWithdraw(abs($amountCents), $meta),
+            fn (): Transaction => Transaction::resolve($wallet->forceWithdraw(abs($amountCents), $meta)),
         );
     }
 }

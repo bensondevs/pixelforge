@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Tests\Feature;
 
+use App\Models\Transaction;
 use App\Models\User;
-use Bavix\Wallet\Models\Transaction;
 use Bavix\Wallet\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;

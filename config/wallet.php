@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Transaction as AppTransaction;
 use Bavix\Wallet\Internal\Assembler\AvailabilityDtoAssembler;
 use Bavix\Wallet\Internal\Assembler\BalanceUpdatedEventAssembler;
 use Bavix\Wallet\Internal\Assembler\ExtraDtoAssembler;
@@ -419,11 +420,13 @@ return [
         /**
          * The model class for transactions.
          *
-         * This value is used to create new transactions.
+         * This value is used to create new transactions. The app subclass casts the
+         * meta column to a TransactionMeta, and the package binds this class to its
+         * own model name, so every ledger row the wallet hands back is fluent.
          *
-         * @see Transaction
+         * @see AppTransaction
          */
-        'model' => Transaction::class,
+        'model' => AppTransaction::class,
     ],
 
     /**

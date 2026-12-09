@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Support\Wallet;
 
+use App\Models\Transaction;
 use Bavix\Wallet\Enums\TransactionType;
-use Bavix\Wallet\Models\Transaction;
 use Bavix\Wallet\Models\Wallet;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\Cache;
  * table, the key rides along in the transaction meta and a replay is detected
  * before the deposit/withdraw is attempted. Webhook redeliveries and retried
  * jobs then cost nothing.
+ *
+ * Queries go through App\Models\Transaction, so the same cast that reads the meta
+ * column for the credits page is what understands `meta->idempotency_key` here.
  */
 final class WalletTransactionIdempotency
 {

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Support\Wallet;
 
+use App\Models\TransactionMeta;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 
 /**
  * The shape every credit ledger entry's meta column has.
  *
- * Keeping it in one place means the idempotency lookup, the credits page and
- * the integrity command all agree on where the business type lives.
+ * App\Models\TransactionMeta owns the key names now, because it is also what reads
+ * the column back: a writer can no longer drift from a reader, and the idempotency
+ * lookup, the credits page and the integrity command still agree on one place.
  */
 final class CreditTransactionMeta
 {
@@ -25,12 +27,12 @@ final class CreditTransactionMeta
         ?string $description = null,
         array $extra = [],
     ): array {
-        return array_filter([
-            'type' => $type->getKey(),
-            'idempotency_key' => $idempotencyKey,
-            'generation_id' => $generationId,
-            'description' => $description,
-            ...$extra,
-        ], static fn (mixed $value): bool => filled($value));
+        return (new TransactionMeta(
+            type: $type,
+            idempotencyKey: $idempotencyKey,
+            generationId: $generationId,
+            description: $description,
+            extra: $extra,
+        ))->toArray();
     }
 }

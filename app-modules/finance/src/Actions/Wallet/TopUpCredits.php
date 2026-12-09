@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Actions\Wallet;
 
+use App\Models\Transaction;
 use App\Models\User;
 use Bavix\Wallet\Enums\TransactionType;
-use Bavix\Wallet\Models\Transaction;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 use PromptEdit\Finance\Support\Wallet\CreditTransactionMeta;
@@ -42,7 +42,7 @@ final class TopUpCredits
 
         $wallet = $this->creditBalanceWallet->wallet($user);
 
-        return $this->idempotency->once($wallet, $idempotencyKey, TransactionType::Deposit, fn (): Transaction => $wallet->deposit(
+        return $this->idempotency->once($wallet, $idempotencyKey, TransactionType::Deposit, fn (): Transaction => Transaction::resolve($wallet->deposit(
             $amountCents,
             CreditTransactionMeta::build(
                 type: CreditTransactionType::TopUp,
@@ -50,6 +50,6 @@ final class TopUpCredits
                 description: $description,
                 extra: $extraMeta,
             ),
-        ));
+        )));
     }
 }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Actions\Wallet;
 
+use App\Models\Transaction;
 use App\Models\User;
 use Bavix\Wallet\Enums\TransactionType;
-use Bavix\Wallet\Models\Transaction;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 use PromptEdit\Finance\Support\Wallet\CreditTransactionMeta;
@@ -43,7 +43,7 @@ final class CaptureCredits
 
         $wallet = $this->creditBalanceWallet->wallet($user);
 
-        return $this->idempotency->once($wallet, $idempotencyKey, TransactionType::Withdraw, fn (): Transaction => $wallet->forceWithdraw(
+        return $this->idempotency->once($wallet, $idempotencyKey, TransactionType::Withdraw, fn (): Transaction => Transaction::resolve($wallet->forceWithdraw(
             $amountCents,
             CreditTransactionMeta::build(
                 type: CreditTransactionType::Capture,
@@ -51,6 +51,6 @@ final class CaptureCredits
                 generationId: $generationId,
                 extra: $extraMeta,
             ),
-        ));
+        )));
     }
 }
