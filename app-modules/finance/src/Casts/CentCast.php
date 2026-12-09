@@ -7,7 +7,7 @@ namespace PromptEdit\Finance\Casts;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\CreditFormatter;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 
 /**
  * Whole cents are what a user's credit balance moves in, so credit columns stay

@@ -7,7 +7,7 @@ namespace PromptEdit\Finance\Casts;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 /**
  * Stores an exact integer number of nanodollars in a bigint column and hands the

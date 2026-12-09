@@ -6,7 +6,7 @@ namespace PromptEdit\Finance\Tests\Unit\Casts;
 
 use Illuminate\Database\Eloquent\Model;
 use PromptEdit\Finance\Casts\NanoMoneyCast;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 function nanoMoneyCastModel(): Model
 {

@@ -6,7 +6,7 @@ namespace PromptEdit\Generations\Tests\Unit\DataTransferObjects;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Generations\DataTransferObjects\GenerationPresenter;
 use PromptEdit\Generations\Enums\GenerationQuality;
 use PromptEdit\Generations\Enums\GenerationSize;

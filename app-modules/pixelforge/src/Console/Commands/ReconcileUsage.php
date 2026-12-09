@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Console\Commands;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageDay;
 use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeUsageReport;

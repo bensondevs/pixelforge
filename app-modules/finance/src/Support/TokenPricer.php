@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Finance\Support;
 
 use InvalidArgumentException;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 /**
  * Turns the provider's token usage into an exact money amount.

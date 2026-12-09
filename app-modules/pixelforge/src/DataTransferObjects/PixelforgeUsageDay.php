@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\DataTransferObjects;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 /**
  * One UTC day of the provider's own billing account, or the totals row beside it.

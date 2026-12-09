@@ -6,7 +6,7 @@ namespace PromptEdit\Generations\DataTransferObjects;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use PromptEdit\Finance\Support\CreditFormatter;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 use PromptEdit\Generations\Models\Generation;
 
 /**

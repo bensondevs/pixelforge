@@ -6,6 +6,7 @@ namespace PromptEdit\Finance\Support;
 
 use App\Models\User;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
 
 /**

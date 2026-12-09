@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Ai\Files\RemoteImage;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Generations\Enums\GenerationQuality;
 use PromptEdit\Generations\Enums\GenerationSize;
 use PromptEdit\Generations\Enums\GenerationSource;

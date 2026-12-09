@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Tests\Unit\DataTransferObjects;
 
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;

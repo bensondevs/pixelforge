@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Unit\Support;
+namespace PromptEdit\Finance\Tests\Unit\Support\Money;
 
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 /**
  * Every assertion here is traceable to the Pixelforge docs: money is always an

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Laravel\Ai\Files\RemoteImage;
 use PromptEdit\Finance\Casts\NanoMoneyCast;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Generations\Database\Factories\GenerationFactory;
 use PromptEdit\Generations\Enums\GenerationQuality;
 use PromptEdit\Generations\Enums\GenerationSize;

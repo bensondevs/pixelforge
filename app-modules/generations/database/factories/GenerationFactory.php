@@ -7,7 +7,7 @@ namespace PromptEdit\Generations\Database\Factories;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Generations\Enums\GenerationQuality;
 use PromptEdit\Generations\Enums\GenerationSize;
 use PromptEdit\Generations\Enums\GenerationSource;

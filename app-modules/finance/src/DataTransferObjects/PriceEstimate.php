@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\DataTransferObjects;
 
-use PromptEdit\Finance\Support\CreditFormatter;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Finance\Support\PriceEstimator;
 
 /**

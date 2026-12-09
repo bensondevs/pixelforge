@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Exceptions;
 
-use PromptEdit\Finance\Support\CreditFormatter;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 use RuntimeException;
 use Throwable;
 

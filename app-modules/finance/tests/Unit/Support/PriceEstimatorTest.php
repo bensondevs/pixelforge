@@ -6,7 +6,7 @@ namespace PromptEdit\Finance\Tests\Unit\Support;
 
 use InvalidArgumentException;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Finance\Support\PriceEstimator;
 use PromptEdit\Finance\Support\PricingSnapshot;
 use PromptEdit\Finance\Tests\Support\PricingFixture;

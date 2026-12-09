@@ -6,6 +6,7 @@ namespace PromptEdit\Finance\Support;
 
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
 use PromptEdit\Finance\DataTransferObjects\PriceEstimate;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 
 /**
  * Prices a generation that has not been submitted yet.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Tests\Unit\Support;
 
-use PromptEdit\Finance\Support\NanoMoney;
+use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Finance\Support\TokenPricer;
 
 /**

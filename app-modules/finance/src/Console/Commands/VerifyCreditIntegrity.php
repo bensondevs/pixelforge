@@ -8,7 +8,7 @@ use Bavix\Wallet\Models\Wallet;
 use Bavix\Wallet\Services\BookkeeperServiceInterface;
 use Illuminate\Console\Command;
 use PromptEdit\Finance\Enums\CreditWalletSlug;
-use PromptEdit\Finance\Support\CreditFormatter;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 
 /**
  * Proof that nobody was charged wrongly without anyone noticing.

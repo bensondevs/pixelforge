@@ -7,6 +7,7 @@ namespace PromptEdit\Finance\Support;
 use App\Models\Transaction;
 use DateTimeInterface;
 use PromptEdit\Finance\Enums\CreditTransactionType;
+use PromptEdit\Finance\Support\Money\CreditFormatter;
 
 /**
  * One ledger row, read as credit vocabulary.
