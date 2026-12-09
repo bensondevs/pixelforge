@@ -18,8 +18,8 @@ use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
  * instead of being dug out of the payload in three places.
  *
  * The event type is taken from the `Pixelforge-Event-Type` header when it is supplied,
- * because that is the value the signature was computed over and the one the provider
- * treats as authoritative for routing.
+ * because that is the value the provider treats as authoritative for routing. The header
+ * is routed on, never hashed over: a signature covers the raw body and its timestamp.
  */
 final readonly class PixelforgeEvent
 {

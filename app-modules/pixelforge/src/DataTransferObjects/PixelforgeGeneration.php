@@ -207,12 +207,12 @@ final readonly class PixelforgeGeneration
 
     private static function stringOrNull(mixed $value): ?string
     {
-        return is_scalar($value) && $value !== '' ? (string) $value : null;
+        return is_scalar($value) && filled($value) ? (string) $value : null;
     }
 
     private static function timestamp(mixed $value): ?CarbonImmutable
     {
-        return is_string($value) && $value !== '' ? CarbonImmutable::parse($value) : null;
+        return is_string($value) && filled($value) ? CarbonImmutable::parse($value) : null;
     }
 
     /**

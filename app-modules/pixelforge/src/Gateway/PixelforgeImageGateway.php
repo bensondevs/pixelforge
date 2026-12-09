@@ -43,13 +43,13 @@ use PromptEdit\Pixelforge\Support\PixelforgeConfig;
  * is never resubmitted on the caller's behalf: a timeout is a failure that says "keep looking", not
  * one that invites a second, equally chargeable attempt.
  */
-final class PixelforgeImageGateway implements ImageGateway
+final readonly class PixelforgeImageGateway implements ImageGateway
 {
     public function __construct(
-        private readonly GenerationsHttpClient $generations,
-        private readonly WatchesProviderGeneration $watcher,
-        private readonly ObservesTerminalGeneration $observer,
-        private readonly PixelforgeConfig $config,
+        private GenerationsHttpClient $generations,
+        private WatchesProviderGeneration $watcher,
+        private ObservesTerminalGeneration $observer,
+        private PixelforgeConfig $config,
     ) {}
 
     /**
