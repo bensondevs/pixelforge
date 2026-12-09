@@ -258,6 +258,50 @@ it('tells the user their balance cannot cover the worst case instead of half-buy
         );
 });
 
+it('refuses an unaffordable submission as a validation failure, before the money path opens', function () {
+    $user = creditUser(5);
+    $estimate = generateEstimate();
+
+    // The same refusal as the test above, asked of a json client: a validation failure answers 422 with
+    // the field it failed, and does not start a transaction it would have to roll back. Inertia's own
+    // request still gets a redirect with the same message, which is why the test above stays as it is -
+    // the two spellings of one refusal are the point.
+    $this->actingAs($user)
+        ->postJson(route('generations.store'), [
+            'prompt' => GENERATE_PROMPT,
+            'size' => '1024x1024',
+            'quality' => 'medium',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('credits')
+        // A json failure carries no session bag, so the wording is read from the body - and it is the
+        // exception's own sentence, which is what keeps the two refusal paths telling one story.
+        ->assertJsonPath('errors.credits.0', 'Your balance is ' . CreditFormatter::usd(5)
+            . ', but this generation can cost up to '
+            . CreditFormatter::usd($estimate['maxChargedCents'])
+            . '. Top up your credits to continue.');
+
+    expect(Generation::count())->toBe(0)
+        ->and($user->refresh()->getCreditBalance()->available())->toBe(5);
+
+    Queue::assertNothingPushed();
+});
+
+it('still prices a request for a user with nothing in the wallet, because the quote is the warning', function () {
+    // Affordability belongs to the submission alone. An estimate writes nothing and spends nothing, and
+    // refusing it would leave a broke user with a form that cannot tell them what they cannot afford.
+    $this->actingAs(creditUser(0))
+        ->postJson(route('generations.estimate'), [
+            'prompt' => GENERATE_PROMPT,
+            'size' => '1024x1024',
+            'quality' => 'medium',
+        ])
+        ->assertOk()
+        ->assertJsonPath('maxChargedCents', generateEstimate()['maxChargedCents']);
+
+    expect(Generation::count())->toBe(0);
+});
+
 it('prices a request without writing a row, holding money or asking the provider', function () {
     $user = creditUser(1_000);
     $estimate = generateEstimate(
