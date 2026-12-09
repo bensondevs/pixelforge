@@ -26,7 +26,7 @@ final class HttpPricingSnapshot implements ProvidesPricingSnapshot
     public function __construct(private readonly PricingHttpClient $pricing) {}
 
     /**
-     * @throws \PromptEdit\Pixelforge\Exceptions\PixelforgeException when the endpoint cannot be read
+     * @throws \PromptEdit\Pixelforge\Exceptions\ProviderException when the endpoint cannot be read
      */
     public function snapshot(): PricingSnapshot
     {

@@ -64,7 +64,7 @@ abstract class AbstractHttpClient
      * @param  array<string, mixed>  $options  Guzzle request options; `query` is folded into the url
      * @param  array<string, string>  $headers  per-call headers, which win over the defaults
      *
-     * @throws \PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured when a credential is missing
+     * @throws \PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured when a credential is missing
      */
     protected function send(
         PixelforgeOutboundKind $kind,

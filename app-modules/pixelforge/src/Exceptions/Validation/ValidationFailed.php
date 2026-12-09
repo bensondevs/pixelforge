@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Validation;
 
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 use Throwable;
 
 /**
@@ -18,7 +19,7 @@ use Throwable;
  *
  * Not failoverable by design: another provider would reject the same payload.
  */
-class PixelforgeValidationFailed extends PixelforgeException
+class ValidationFailed extends ProviderException
 {
     /**
      * @param  list<array<string, mixed>>  $errors

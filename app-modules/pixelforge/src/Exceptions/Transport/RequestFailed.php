@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Transport;
 
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 use Throwable;
 
 /**
@@ -15,7 +16,7 @@ use Throwable;
  * gateway timeout from an edge proxy is a different diagnosis from a provider 500, and by the time
  * anyone reads the log the response is gone.
  */
-final class PixelforgeRequestFailed extends PixelforgeException
+final class RequestFailed extends ProviderException
 {
     /**
      * How much of the body is worth keeping in an exception message and a log line.

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Generation;
+
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
  * The `Idempotency-Key` was already used with a different body.
@@ -12,4 +14,4 @@ namespace PromptEdit\Pixelforge\Exceptions;
  * generation the user is already looking at. Surfacing it as its own class is what lets the queue
  * fail the job and alert instead of trying again.
  */
-final class PixelforgeIdempotencyReused extends PixelforgeException {}
+final class IdempotencyReused extends ProviderException {}

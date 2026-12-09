@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\ConfigPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
+use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
 use PromptEdit\Pixelforge\Support\FallbackPricingSnapshot;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use RuntimeException;
@@ -61,7 +61,7 @@ it('hands back the provider table whenever the provider answers', function () {
 it('estimates from the floor when the provider cannot be reached', function () {
     Log::spy();
 
-    $primary = pricingSource(failure: new PixelforgeOverloaded('Pixelforge is overloaded.'));
+    $primary = pricingSource(failure: new Overloaded('Pixelforge is overloaded.'));
     $floor = pricingSource(new PricingSnapshot(
         rates: ['output_tokens' => '39.00'],
         output: ['high' => ['1024x1024' => 4300]],
@@ -90,7 +90,7 @@ it('falls back to finance\'s own config reading, which is the table it documente
     Log::spy();
 
     $snapshot = (new FallbackPricingSnapshot(
-        pricingSource(failure: new PixelforgeOverloaded('Pixelforge is overloaded.')),
+        pricingSource(failure: new Overloaded('Pixelforge is overloaded.')),
         new ConfigPricingSnapshot,
     ))->snapshot();
 

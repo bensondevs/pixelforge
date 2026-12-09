@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Configuration;
+
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
  * Pixelforge cannot be talked to because this installation is not configured for it.
@@ -12,7 +14,7 @@ namespace PromptEdit\Pixelforge\Exceptions;
  * generation that never got submitted still cost the user a hold they now have to wait for
  * someone to release.
  */
-final class PixelforgeNotConfigured extends PixelforgeException
+final class NotConfigured extends ProviderException
 {
     /**
      * The configuration key that would need setting, mapped to the environment variable

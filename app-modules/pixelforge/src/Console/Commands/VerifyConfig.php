@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Console\Commands;
 
 use Illuminate\Console\Command;
 use Laravel\Ai\AiManager;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\PixelforgeProvider;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
@@ -44,7 +44,7 @@ final class VerifyConfig extends Command
         // of the two problems whoever ran this has, because the fixes are not the same fix.
         try {
             $config->assertReady();
-        } catch (PixelforgeNotConfigured $notConfigured) {
+        } catch (NotConfigured $notConfigured) {
             $this->components->error($notConfigured->getMessage());
 
             return self::FAILURE;

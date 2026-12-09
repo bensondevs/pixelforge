@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Support;
 
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 
 /**
  * Where Pixelforge settings come from, decided in one place.
@@ -168,14 +168,14 @@ final class PixelforgeConfig
     }
 
     /**
-     * @throws PixelforgeNotConfigured
+     * @throws NotConfigured
      */
     public function assertReady(): void
     {
         $missing = $this->missingKeys();
 
         if (filled($missing)) {
-            throw PixelforgeNotConfigured::missing($missing);
+            throw NotConfigured::missing($missing);
         }
     }
 

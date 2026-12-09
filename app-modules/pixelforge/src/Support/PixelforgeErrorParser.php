@@ -10,15 +10,15 @@ use Illuminate\Http\Client\Response;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeContentBlocked;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeException;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeIdempotencyReused;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotFound;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeRateLimited;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeRequestFailed;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\ContentBlocked;
+use PromptEdit\Pixelforge\Exceptions\Generation\IdempotencyReused;
+use PromptEdit\Pixelforge\Exceptions\Generation\NotFound;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
+use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
+use PromptEdit\Pixelforge\Exceptions\Transport\RateLimited;
+use PromptEdit\Pixelforge\Exceptions\Transport\RequestFailed;
+use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
+use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use Throwable;
 
 /**
@@ -63,23 +63,23 @@ final class PixelforgeErrorParser
             // the response, and is already the one thing its failover logic refuses to retry.
             PixelforgeErrorCode::InvalidApiKey => new InvalidApiKeyException($providerName, $response),
             PixelforgeErrorCode::ValidationFailed => self::validation(
-                PixelforgeValidationFailed::class, $code, $status, $providerMessage, $error, $e
+                ValidationFailed::class, $code, $status, $providerMessage, $error, $e
             ),
             PixelforgeErrorCode::DateRangeTooLong => self::validation(
-                PixelforgeDateRangeTooLong::class, $code, $status, $providerMessage, $error, $e
+                DateRangeTooLong::class, $code, $status, $providerMessage, $error, $e
             ),
             PixelforgeErrorCode::ContentPolicyViolation => self::domain(
-                PixelforgeContentBlocked::class, $code, $status, $providerMessage, $e
+                ContentBlocked::class, $code, $status, $providerMessage, $e
             ),
             PixelforgeErrorCode::NotFound => self::domain(
-                PixelforgeNotFound::class, $code, $status, $providerMessage, $e
+                NotFound::class, $code, $status, $providerMessage, $e
             ),
             PixelforgeErrorCode::IdempotencyKeyReused => self::domain(
-                PixelforgeIdempotencyReused::class, $code, $status, $providerMessage, $e
+                IdempotencyReused::class, $code, $status, $providerMessage, $e
             ),
             PixelforgeErrorCode::RateLimitExceeded,
             PixelforgeErrorCode::ConcurrencyLimitExceeded,
-            PixelforgeErrorCode::DailyLimitExceeded => new PixelforgeRateLimited(
+            PixelforgeErrorCode::DailyLimitExceeded => new RateLimited(
                 self::describe($code, $providerMessage),
                 $status,
                 $e,
@@ -87,7 +87,7 @@ final class PixelforgeErrorParser
                 $providerMessage,
                 self::retryAfter($response, $code),
             ),
-            PixelforgeErrorCode::Overloaded => new PixelforgeOverloaded(
+            PixelforgeErrorCode::Overloaded => new Overloaded(
                 self::describe($code, $providerMessage),
                 $status,
                 $e,
@@ -99,7 +99,7 @@ final class PixelforgeErrorParser
             // mapping at all: both land in the bucket that says "look at the body".
             PixelforgeErrorCode::GenerationFailed,
             PixelforgeErrorCode::InternalError,
-            null => new PixelforgeRequestFailed(
+            null => new RequestFailed(
                 self::unexpected($status, $providerMessage),
                 $status,
                 $e,
@@ -111,7 +111,7 @@ final class PixelforgeErrorParser
     }
 
     /**
-     * @param  class-string<PixelforgeException>  $class
+     * @param  class-string<ProviderException>  $class
      */
     private static function domain(
         string $class,
@@ -119,12 +119,12 @@ final class PixelforgeErrorParser
         int $status,
         ?string $providerMessage,
         RequestException $e,
-    ): PixelforgeException {
+    ): ProviderException {
         return new $class(self::describe($code, $providerMessage), $status, $e, $code, $providerMessage);
     }
 
     /**
-     * @param  class-string<PixelforgeValidationFailed>  $class
+     * @param  class-string<ValidationFailed>  $class
      * @param  array<string, mixed>  $error
      */
     private static function validation(
@@ -134,7 +134,7 @@ final class PixelforgeErrorParser
         ?string $providerMessage,
         array $error,
         RequestException $e,
-    ): PixelforgeValidationFailed {
+    ): ValidationFailed {
         return new $class(
             self::describe($code, $providerMessage),
             $status,
@@ -210,7 +210,7 @@ final class PixelforgeErrorParser
         return blank($body) ? null : substr(
             string: $body,
             offset: 0,
-            length: PixelforgeRequestFailed::SNIPPET_LENGTH,
+            length: RequestFailed::SNIPPET_LENGTH,
         );
     }
 }

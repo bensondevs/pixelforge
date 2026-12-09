@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Generation;
 
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
  * The wait ran out while the generation was still running.
@@ -16,7 +17,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
  * already paid for. What this exception asserts is that *local* patience expired and the answer is
  * somewhere else: the webhook, or the poller Phase 3 adds, keyed by the generation id it carries.
  */
-final class PixelforgeTimedOutWaitingForGeneration extends PixelforgeException implements ProvidesRetryAfterSeconds
+final class TimedOutWaitingForGeneration extends ProviderException implements ProvidesRetryAfterSeconds
 {
     private function __construct(
         string $message,

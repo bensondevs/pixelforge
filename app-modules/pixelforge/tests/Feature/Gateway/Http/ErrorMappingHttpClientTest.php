@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Exceptions\FailoverableException;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeRateLimited;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
+use PromptEdit\Pixelforge\Exceptions\Transport\RateLimited;
+use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
+use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -49,7 +49,7 @@ it('raises a rate limit the queue can back off from and logs the raw failure', f
     try {
         PixelforgeClients::generations()->create(['prompt' => 'A lighthouse at dawn'], 'idem_01JC2Z8Q4N');
         $this->fail('the client should have raised the throttle');
-    } catch (PixelforgeRateLimited $exception) {
+    } catch (RateLimited $exception) {
         expect($exception)->toBeInstanceOf(FailoverableException::class)
             ->and($exception->retryAfterSeconds())->toBe(7);
     }
@@ -94,8 +94,8 @@ it('raises a provider date-range rejection as the local guard would have', funct
     try {
         PixelforgeClients::usage()->daily($day, $day);
         $this->fail('the client should have raised the range error');
-    } catch (PixelforgeDateRangeTooLong $exception) {
-        expect($exception)->toBeInstanceOf(PixelforgeValidationFailed::class)
+    } catch (DateRangeTooLong $exception) {
+        expect($exception)->toBeInstanceOf(ValidationFailed::class)
             ->and($exception->providerMessage())->toBe('The range may not span more than 92 days.');
     }
 });

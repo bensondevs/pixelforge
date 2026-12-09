@@ -18,9 +18,9 @@ use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeGenerationFailed;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeTimedOutWaitingForGeneration;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\TimedOutWaitingForGeneration;
+use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
@@ -186,7 +186,7 @@ it('refuses an attachment it cannot forward before spending a request', function
         model: 'pixelforge-image-1',
         prompt: 'blend with this',
         attachments: [Image::fromPath('/tmp/style.png')],
-    ))->toThrow(PixelforgeValidationFailed::class);
+    ))->toThrow(ValidationFailed::class);
 
     Http::assertNothingSent();
 });
@@ -204,7 +204,7 @@ it('refuses more reference images than the key allows', function () {
         model: 'pixelforge-image-1',
         prompt: 'blend with these',
         attachments: $attachments,
-    ))->toThrow(PixelforgeValidationFailed::class);
+    ))->toThrow(ValidationFailed::class);
 
     Http::assertNothingSent();
 });
@@ -224,7 +224,7 @@ it('raises a generation the provider accepted and then lost', function () {
         );
 
         $this->fail('a failed generation has to reach the caller as a failure');
-    } catch (PixelforgeGenerationFailed $exception) {
+    } catch (GenerationFailed $exception) {
         expect($exception->errorCode())->toBe(PixelforgeErrorCode::InternalError)
             ->and($exception->providerMessage())->toStartWith('Something went wrong on our side')
             ->and($exception->providerGenerationId())->toBe('gen_01JC2ZBF5T8V0M3H7X5T9R2B1L');
@@ -248,7 +248,7 @@ it('gives up waiting and leaves the webhook to settle it', function () {
         );
 
         $this->fail('an unfinished generation has to be a failure, not an empty response');
-    } catch (PixelforgeTimedOutWaitingForGeneration $exception) {
+    } catch (TimedOutWaitingForGeneration $exception) {
         // Retryable in the "keep waiting" sense, but not failoverable: resubmitting would buy a
         // second generation the user has already paid for.
         expect($exception)->toBeInstanceOf(ProvidesRetryAfterSeconds::class)

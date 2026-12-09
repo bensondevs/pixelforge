@@ -23,9 +23,9 @@ use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeGenerationFailed;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeTimedOutWaitingForGeneration;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\TimedOutWaitingForGeneration;
+use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
 
@@ -105,7 +105,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
             }
 
             if (! $deadline->greaterThan(now())) {
-                throw PixelforgeTimedOutWaitingForGeneration::waiting(
+                throw TimedOutWaitingForGeneration::waiting(
                     $providerGenerationId,
                     $budget,
                     $watched->generation->status,
@@ -133,7 +133,7 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         if ($generation->failed()) {
             $this->observer->observe($generation);
 
-            throw PixelforgeGenerationFailed::fromGeneration($generation);
+            throw GenerationFailed::fromGeneration($generation);
         }
 
         $image = new GeneratedImage(
@@ -230,9 +230,9 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     /**
      * A local refusal that reads like the provider's own 422, because it is the same complaint.
      */
-    private static function refused(string $param, string $reason): PixelforgeValidationFailed
+    private static function refused(string $param, string $reason): ValidationFailed
     {
-        return new PixelforgeValidationFailed(
+        return new ValidationFailed(
             message: 'Pixelforge cannot be asked for this image: ' . $reason,
             param: $param,
         );

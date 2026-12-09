@@ -11,7 +11,7 @@ use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
 use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
 use PromptEdit\Pixelforge\Support\OutboundRecorder;
@@ -218,7 +218,7 @@ it('refuses to call the provider without an api key', function () {
     Http::fake();
 
     expect(fn () => PixelforgeClients::generations(provider: ['key' => null])->create(['prompt' => 'A red fox'], 'idem_07'))
-        ->toThrow(PixelforgeNotConfigured::class);
+        ->toThrow(NotConfigured::class);
 
     Http::assertNothingSent();
 });

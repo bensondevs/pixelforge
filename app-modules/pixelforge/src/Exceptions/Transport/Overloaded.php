@@ -2,22 +2,21 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Transport;
 
-use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 use Throwable;
 
 /**
- * Pixelforge is throttling this key: rate, concurrency or daily quota.
+ * Pixelforge is up but has no capacity right now.
  *
- * Extending the SDK's `RateLimitedException` is what makes the class failoverable, which is the
- * right call for an agent with several providers and the wrong call for a job with one - hence the
- * `Retry-After` riding along, so Phase 3 can wait instead of switching and paying twice. The three
- * documented codes share this class because the handling is identical; `errorCode()` says which.
+ * The only mapped failure that is genuinely someone else's problem: nothing about the request was
+ * wrong, so failing over to another provider is reasonable - but the documented two second
+ * `Retry-After` is usually cheaper than a second wallet hold, which is why it rides along here too.
  */
-final class PixelforgeRateLimited extends RateLimitedException implements ProvidesRetryAfterSeconds
+final class Overloaded extends ProviderOverloadedException implements ProvidesRetryAfterSeconds
 {
     public function __construct(
         string $message,

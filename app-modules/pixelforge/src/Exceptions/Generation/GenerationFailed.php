@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Generation;
 
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
  * Pixelforge accepted the request, ran it, and the picture never came out.
@@ -19,7 +20,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
  * Not failoverable on purpose. Whether a second attempt is worth another hold on the wallet is a
  * decision about this prompt and this account, and it belongs to whoever queued the job.
  */
-final class PixelforgeGenerationFailed extends PixelforgeException
+final class GenerationFailed extends ProviderException
 {
     private function __construct(
         string $message,

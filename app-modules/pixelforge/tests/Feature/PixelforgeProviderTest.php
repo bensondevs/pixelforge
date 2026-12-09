@@ -12,7 +12,7 @@ use Illuminate\Support\Sleep;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\Image;
 use Laravel\Ai\Responses\ImageResponse;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeGenerationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
@@ -141,8 +141,8 @@ it('lets the fluent builder default both model and options', function () {
 it('raises a failed generation instead of failing over to another provider', function () {
     Http::fake(providerApi(['generation_failed']));
 
-    // PixelforgeGenerationFailed is not failoverable: PendingImageGeneration::generate() would
+    // GenerationFailed is not failoverable: PendingImageGeneration::generate() would
     // otherwise swallow it and report the whole attempt as a provider outage.
     expect(fn () => Image::of('a picture that will not happen')->generate('pixelforge'))
-        ->toThrow(PixelforgeGenerationFailed::class);
+        ->toThrow(GenerationFailed::class);
 });

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Support;
 
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 
 /**
  * Decides whether a webhook delivery really came from Pixelforge.
@@ -76,7 +76,7 @@ final readonly class PixelforgeSignatureVerifier
         $secret = $secret ?? $this->config->webhookSecret();
 
         if (blank($secret)) {
-            throw PixelforgeNotConfigured::missing(['webhook_secret']);
+            throw NotConfigured::missing(['webhook_secret']);
         }
 
         return 't=' . $timestamp . ',v1=' . hash_hmac('sha256', $timestamp . '.' . $rawBody, $secret);

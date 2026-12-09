@@ -20,7 +20,7 @@ use Throwable;
  * `RateLimitedException` / `ProviderOverloadedException` instead, so the only difference a
  * consumer has to know about is whether the exception implements `FailoverableException`.
  */
-abstract class PixelforgeException extends AiException
+abstract class ProviderException extends AiException
 {
     public function __construct(
         string $message,

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Generation;
+
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
  * Pixelforge will not draw this prompt.
@@ -11,4 +13,4 @@ namespace PromptEdit\Pixelforge\Exceptions;
  * to a transport failure in a log, and a retry wastes nothing compared with telling someone their
  * prompt was rejected and leaving them waiting for it.
  */
-final class PixelforgeContentBlocked extends PixelforgeException {}
+final class ContentBlocked extends ProviderException {}

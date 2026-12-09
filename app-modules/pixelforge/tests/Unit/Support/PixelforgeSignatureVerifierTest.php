@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Tests\Unit\Support;
 
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Support\PixelforgeSignatureVerifier;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -125,7 +125,7 @@ it('fails closed when no webhook secret is configured', function () {
 
 it('refuses to sign without a secret rather than producing an unverifiable header', function () {
     expect(fn () => verifier(['webhook_secret' => null])->sign(webhookBody(), deliveredAt()))
-        ->toThrow(PixelforgeNotConfigured::class);
+        ->toThrow(NotConfigured::class);
 });
 
 it('writes the header the same way it reads it', function () {

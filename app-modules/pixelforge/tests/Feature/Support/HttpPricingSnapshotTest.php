@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use PromptEdit\Finance\Support\Pricing\CachedPricingSnapshot;
 use PromptEdit\Finance\Support\Pricing\PricingSnapshot;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
+use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
 use PromptEdit\Pixelforge\Support\HttpPricingSnapshot;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -107,7 +107,7 @@ it('keeps pricing from the last good table when the provider goes down', functio
 
     $unreachable = true;
 
-    expect(fn () => $pricing->refresh())->toThrow(PixelforgeOverloaded::class)
+    expect(fn () => $pricing->refresh())->toThrow(Overloaded::class)
         ->and(Cache::get('test:pricing:pixelforge')['rates']['output_tokens'])->toBe('40.00')
         ->and($pricing->snapshot()->outputTokens('high', '1024x1536'))->toBe(6450);
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Tests\Unit\Support;
 
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotConfigured;
+use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
 use Tests\TestCase;
 
@@ -117,7 +117,7 @@ it('names everything that is missing rather than the first thing it hit', functi
     $config = new PixelforgeConfig(provider: [], services: [], module: []);
 
     expect($config->missingKeys())->toBe(['key'])
-        ->and(fn () => $config->assertReady())->toThrow(PixelforgeNotConfigured::class, 'PIXELFORGE_API_KEY');
+        ->and(fn () => $config->assertReady())->toThrow(NotConfigured::class, 'PIXELFORGE_API_KEY');
 });
 
 it('is ready once the key is present', function () {

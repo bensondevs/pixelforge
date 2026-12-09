@@ -12,15 +12,15 @@ use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeContentBlocked;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeException;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeIdempotencyReused;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeNotFound;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeRateLimited;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeRequestFailed;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeValidationFailed;
+use PromptEdit\Pixelforge\Exceptions\Generation\ContentBlocked;
+use PromptEdit\Pixelforge\Exceptions\Generation\IdempotencyReused;
+use PromptEdit\Pixelforge\Exceptions\Generation\NotFound;
+use PromptEdit\Pixelforge\Exceptions\ProviderException;
+use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
+use PromptEdit\Pixelforge\Exceptions\Transport\RateLimited;
+use PromptEdit\Pixelforge\Exceptions\Transport\RequestFailed;
+use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
+use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Support\PixelforgeErrorParser;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use RuntimeException;
@@ -73,17 +73,17 @@ it('maps every documented failure onto the exception the sdk expects', function 
         ->and(strtolower($thrown->getMessage()))->toContain('pixelforge');
 })->with([
     'invalid api key' => [PixelforgeFixture::raw('error_invalid_api_key'), 401, InvalidApiKeyException::class, false],
-    'validation failed' => [PixelforgeFixture::raw('error_validation_failed'), 422, PixelforgeValidationFailed::class, false],
-    'date range too long' => [errorBody('date_range_too_long', 'invalid_request_error'), 422, PixelforgeDateRangeTooLong::class, false],
-    'content policy' => [errorBody('content_policy_violation', 'invalid_request_error'), 400, PixelforgeContentBlocked::class, false],
-    'not found' => [errorBody('not_found', 'invalid_request_error'), 404, PixelforgeNotFound::class, false],
-    'idempotency key reused' => [errorBody('idempotency_key_reused', 'invalid_request_error'), 409, PixelforgeIdempotencyReused::class, false],
-    'rate limit exceeded' => [PixelforgeFixture::raw('error_rate_limited'), 429, PixelforgeRateLimited::class, true],
-    'concurrency limit exceeded' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, PixelforgeRateLimited::class, true],
-    'daily limit exceeded' => [errorBody('daily_limit_exceeded', 'rate_limit_error'), 429, PixelforgeRateLimited::class, true],
-    'overloaded' => [PixelforgeFixture::raw('error_overloaded'), 503, PixelforgeOverloaded::class, true],
-    'a code we have never seen' => [errorBody('billing_frozen'), 402, PixelforgeRequestFailed::class, false],
-    'a body that is not json' => ['<html>502 Bad Gateway</html>', 502, PixelforgeRequestFailed::class, false],
+    'validation failed' => [PixelforgeFixture::raw('error_validation_failed'), 422, ValidationFailed::class, false],
+    'date range too long' => [errorBody('date_range_too_long', 'invalid_request_error'), 422, DateRangeTooLong::class, false],
+    'content policy' => [errorBody('content_policy_violation', 'invalid_request_error'), 400, ContentBlocked::class, false],
+    'not found' => [errorBody('not_found', 'invalid_request_error'), 404, NotFound::class, false],
+    'idempotency key reused' => [errorBody('idempotency_key_reused', 'invalid_request_error'), 409, IdempotencyReused::class, false],
+    'rate limit exceeded' => [PixelforgeFixture::raw('error_rate_limited'), 429, RateLimited::class, true],
+    'concurrency limit exceeded' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, RateLimited::class, true],
+    'daily limit exceeded' => [errorBody('daily_limit_exceeded', 'rate_limit_error'), 429, RateLimited::class, true],
+    'overloaded' => [PixelforgeFixture::raw('error_overloaded'), 503, Overloaded::class, true],
+    'a code we have never seen' => [errorBody('billing_frozen'), 402, RequestFailed::class, false],
+    'a body that is not json' => ['<html>502 Bad Gateway</html>', 502, RequestFailed::class, false],
 ]);
 
 it('maps on the code, because the type group is coarse', function () {
@@ -91,7 +91,7 @@ it('maps on the code, because the type group is coarse', function () {
     // type, but only the code is stable, so a body whose type disagrees must not change the class.
     $thrown = mapped(errorBody('overloaded', 'rate_limit_error'), 503);
 
-    expect($thrown)->toBeInstanceOf(PixelforgeOverloaded::class)
+    expect($thrown)->toBeInstanceOf(Overloaded::class)
         ->and($thrown)->toBeInstanceOf(ProviderOverloadedException::class);
 });
 
@@ -113,7 +113,7 @@ it('carries the code and the human message on the exceptions the module owns', f
 
     // Every class named Pixelforge* is the module's own, and each one has to say which provider
     // code it came from and repeat the sentence the provider wrote, whichever bucket it fell in.
-    expect($thrown)->toBeInstanceOf(PixelforgeException::class)
+    expect($thrown)->toBeInstanceOf(ProviderException::class)
         ->and($thrown->errorCode())->toBe($code)
         ->and($thrown->providerMessage())->toBe('Pixelforge said no [' . $code->value . '].');
 })->with([
@@ -148,7 +148,7 @@ it('tells a retrying caller how long to wait', function (
 it('surfaces the failing parameter and its field errors', function () {
     $thrown = mapped(PixelforgeFixture::raw('error_validation_failed'), 422);
 
-    expect($thrown)->toBeInstanceOf(PixelforgeValidationFailed::class)
+    expect($thrown)->toBeInstanceOf(ValidationFailed::class)
         ->and($thrown->param())->toBe('model')
         ->and($thrown->errors())->toBe([[
             'param' => 'model',
@@ -161,7 +161,7 @@ it('surfaces the failing parameter and its field errors', function () {
 it('leaves param and errors null when the payload omits them', function () {
     $thrown = mapped(errorBody('content_policy_violation', 'invalid_request_error'), 400);
 
-    expect($thrown)->not->toBeInstanceOf(PixelforgeValidationFailed::class);
+    expect($thrown)->not->toBeInstanceOf(ValidationFailed::class);
 
     $validation = mapped(errorBody('validation_failed', 'invalid_request_error'), 422);
 
@@ -173,7 +173,7 @@ it('reads a provider date-range rejection as the same failure the local guard ra
     // provider throws it too, and both have to land on one type or Phase 3 needs two catch blocks.
     $thrown = mapped(errorBody('date_range_too_long', 'invalid_request_error'), 422);
 
-    expect($thrown)->toBeInstanceOf(PixelforgeValidationFailed::class)
+    expect($thrown)->toBeInstanceOf(ValidationFailed::class)
         ->and($thrown->errorCode())->toBe(PixelforgeErrorCode::DateRangeTooLong);
 });
 
@@ -182,7 +182,7 @@ it('keeps a request it cannot parse with the status and a snippet of the body', 
 
     $thrown = mapped($html, 504, ['Content-Type' => 'text/html']);
 
-    expect($thrown)->toBeInstanceOf(PixelforgeRequestFailed::class)
+    expect($thrown)->toBeInstanceOf(RequestFailed::class)
         ->and($thrown->getCode())->toBe(504)
         ->and($thrown->errorCode())->toBeNull()
         ->and($thrown->bodySnippet())->toBe(substr($html, 0, 500))
@@ -210,6 +210,6 @@ it('passes through anything that is not a provider response', function () {
 it('still gives the sdk an exception when the error envelope is empty', function () {
     $thrown = mapped('{}', 500);
 
-    expect($thrown)->toBeInstanceOf(PixelforgeRequestFailed::class)
+    expect($thrown)->toBeInstanceOf(RequestFailed::class)
         ->and($thrown->bodySnippet())->toBe('{}');
 });

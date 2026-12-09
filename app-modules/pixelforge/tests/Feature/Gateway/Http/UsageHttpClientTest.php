@@ -10,7 +10,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
+use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
 use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
@@ -65,7 +65,7 @@ it('refuses a window wider than the documented 92 days before sending anything',
     $from = CarbonImmutable::parse('2026-01-01 00:00:00+00:00');
 
     expect(fn () => $this->usage->daily($from, $from->addDays(92)))
-        ->toThrow(PixelforgeDateRangeTooLong::class, '92');
+        ->toThrow(DateRangeTooLong::class, '92');
 
     Http::assertNothingSent();
 
@@ -88,7 +88,7 @@ it('refuses a range that runs backwards', function () {
     expect(fn () => $this->usage->daily(
         CarbonImmutable::parse('2026-11-02 00:00:00+00:00'),
         CarbonImmutable::parse('2026-11-01 00:00:00+00:00'),
-    ))->toThrow(PixelforgeDateRangeTooLong::class);
+    ))->toThrow(DateRangeTooLong::class);
 
     Http::assertNothingSent();
 });
@@ -99,7 +99,7 @@ it('honours a narrower limit from the module configuration', function () {
     expect(fn () => PixelforgeClients::usage(module: ['max_usage_days' => 7])->daily(
         CarbonImmutable::parse('2026-11-01 00:00:00+00:00'),
         CarbonImmutable::parse('2026-11-30 00:00:00+00:00'),
-    ))->toThrow(PixelforgeDateRangeTooLong::class);
+    ))->toThrow(DateRangeTooLong::class);
 });
 
 it('records the call as usage', function () {

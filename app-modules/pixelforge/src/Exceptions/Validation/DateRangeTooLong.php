@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Pixelforge\Exceptions;
+namespace PromptEdit\Pixelforge\Exceptions\Validation;
 
 use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
 
@@ -12,11 +12,11 @@ use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
  * Pixelforge rejects it with a 422 like any other bad argument, and the module raises the same
  * failure before making the request: the caller asked for something the api cannot return, and
  * finding that out from a response would cost a round trip, a log row and a retry that cannot
- * succeed. Extending `PixelforgeValidationFailed` is what makes those two halves indistinguishable
+ * succeed. Extending `ValidationFailed` is what makes those two halves indistinguishable
  * to whoever has to report them - one catch block, one admin panel badge, one message that says
  * which argument was wrong.
  */
-class PixelforgeDateRangeTooLong extends PixelforgeValidationFailed
+class DateRangeTooLong extends ValidationFailed
 {
     public static function window(int $days, int $limit): self
     {

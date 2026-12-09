@@ -18,7 +18,7 @@ use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\WatchedGeneration;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
+use PromptEdit\Pixelforge\Exceptions\Transport\Overloaded;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
 use PromptEdit\Pixelforge\Providers\PixelforgeServiceProvider;
@@ -97,7 +97,7 @@ it('leaves the refresh path unfloored so a failed refresh stays a failed refresh
 
     // If the floor sat inside the cached source, the scheduled refresh would quietly overwrite the
     // last good price list with the config placeholder every time the provider had a bad minute.
-    expect(fn () => app(CachedPricingSnapshot::class)->refresh())->toThrow(PixelforgeOverloaded::class)
+    expect(fn () => app(CachedPricingSnapshot::class)->refresh())->toThrow(Overloaded::class)
         ->and(cache(config('pixelforge.pricing_cache_key')))->toBeNull();
 });
 

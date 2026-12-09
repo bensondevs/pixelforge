@@ -7,7 +7,7 @@ namespace PromptEdit\Pixelforge\Gateway\Http;
 use Carbon\CarbonImmutable;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
 use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
+use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 
 /**
  * GET /v1/usage - the provider's own account of what it billed, per UTC day.
@@ -22,7 +22,7 @@ use PromptEdit\Pixelforge\Exceptions\PixelforgeDateRangeTooLong;
 final class UsageHttpClient extends AbstractHttpClient
 {
     /**
-     * @throws PixelforgeDateRangeTooLong when the window is wider than the api allows
+     * @throws DateRangeTooLong when the window is wider than the api allows
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
     public function daily(CarbonImmutable $from, CarbonImmutable $to): UsageReport
@@ -32,7 +32,7 @@ final class UsageHttpClient extends AbstractHttpClient
         $days = (int) floor($start->diffInDays($end)) + 1;
 
         if ($days < 1 || $days > $this->config->maxUsageDays()) {
-            throw PixelforgeDateRangeTooLong::window($days, $this->config->maxUsageDays());
+            throw DateRangeTooLong::window($days, $this->config->maxUsageDays());
         }
 
         $response = $this->send(
