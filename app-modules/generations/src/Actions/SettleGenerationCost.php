@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Generations\Actions;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use PromptEdit\Finance\Actions\Wallet\CaptureCredits;
 use PromptEdit\Finance\Actions\Wallet\ReleaseHold;
@@ -31,40 +32,55 @@ use PromptEdit\Generations\Models\Generation;
  * carries a settled timestamp is left alone: the same finish can arrive from the wait loop, a webhook
  * delivery and the stale sync, and each of them is entitled to believe it got there first.
  */
-final class SettleGenerationCost
+final readonly class SettleGenerationCost
 {
     public function __construct(
-        private readonly ReleaseHold $releaseHold,
-        private readonly CaptureCredits $captureCredits,
+        private ReleaseHold $releaseHold,
+        private CaptureCredits $captureCredits,
     ) {}
 
     public function __invoke(Generation $generation): void
     {
         DB::transaction(function () use ($generation): void {
-            $row = Generation::query()->whereKey($generation->getKey())->lockForUpdate()->first();
+            $row = Generation::query()
+                ->whereKey($generation->getKey())
+                ->lockForUpdate()
+                ->first();
 
-            if (blank($row) || $row->settled_at !== null) {
+            if (! $row instanceof Generation || filled($row->settled_at)) {
                 return;
             }
 
             $user = $row->user;
 
-            if ($user === null) {
+            if (! $user instanceof User) {
                 return;
             }
 
             $cost = self::providerCost($row);
-            $cents = $cost->markup((int) config('finance.markup_percent'))->ceilToCents();
+
             $held = (int) $row->hold_cents;
-            $key = (string) $row->uuid;
+            $key = $row->uuid;
             $id = (int) $row->getKey();
 
             // The hold always goes back, billable or not: it was taken against a picture that this row
             // now knows the answer to, and keeping it reserved would be charging for a guess.
-            ($this->releaseHold)($user, $held, "{$key}:release", $id);
+            ($this->releaseHold)(
+                user: $user,
+                amountCents: $held,
+                idempotencyKey: "{$key}:release",
+                generationId: $id,
+            );
+
+            $cents = $cost->markup((int) config('finance.markup_percent'))->ceilToCents();
 
             if ($cents > 0) {
-                ($this->captureCredits)($user, $cents, "{$key}:capture", $id);
+                ($this->captureCredits)(
+                    user: $user,
+                    amountCents: $cents,
+                    idempotencyKey: "{$key}:capture",
+                    generationId: $id,
+                );
             }
 
             $row->forceFill([
@@ -85,10 +101,13 @@ final class SettleGenerationCost
      */
     private static function providerCost(Generation $row): NanoMoney
     {
-        if (! $row->status->isBillable() || $row->usage === null || $row->rates === null) {
+        if (! $row->status->isBillable() || blank($row->usage) || blank($row->rates)) {
             return NanoMoney::zero();
         }
 
-        return TokenPricer::cost($row->usage, $row->rates);
+        return TokenPricer::cost(
+            usage: $row->usage,
+            rates: $row->rates,
+        );
     }
 }

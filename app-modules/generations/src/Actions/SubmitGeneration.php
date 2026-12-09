@@ -67,7 +67,12 @@ final class SubmitGeneration
 
         // Priced outside the transaction on purpose: an estimate never writes, and holding a database
         // transaction open across the pricing snapshot's cache read buys nothing but lock contention.
-        $estimate = $this->estimator->estimate($prompt, $size->value, $quality->value, count($references));
+        $estimate = $this->estimator->estimate(
+            prompt: $prompt,
+            size: $size->value,
+            quality: $quality->value,
+            referenceImages: count($references),
+        );
 
         return DB::transaction(function () use (
             $user,
@@ -88,8 +93,6 @@ final class SubmitGeneration
                 'provider' => $provider,
                 'model' => $model,
                 'provider_generation_id' => null,
-                // Its own key, not the uuid: the uuid is how this app names a generation, and this is
-                // the string Pixelforge deduplicates submissions by.
                 'idempotency_key' => (string) Str::uuid(),
                 'status' => GenerationStatus::Submitting,
                 'source' => $source,
@@ -104,16 +107,18 @@ final class SubmitGeneration
             ]);
 
             $held = ($this->holdCredits)(
-                $user,
-                $estimate->maxChargedCents,
-                "{$uuid}:hold",
-                (int) $generation->getKey(),
+                user: $user,
+                amountCents: $estimate->maxChargedCents,
+                idempotencyKey: "{$uuid}:hold",
+                generationId: (int) $generation->getKey(),
             );
 
             // Recorded as what actually moved rather than as what was asked for: below one cent finance
             // declines to write anything at all, and a row claiming a hold that never happened would be
             // released as money later.
-            $generation->forceFill(['hold_cents' => $held === null ? 0 : $estimate->maxChargedCents])->save();
+            $generation->forceFill([
+                'hold_cents' => blank($held) ? 0 : $estimate->maxChargedCents,
+            ])->save();
 
             SubmitGenerationToProvider::dispatch($generation)->afterCommit();
 

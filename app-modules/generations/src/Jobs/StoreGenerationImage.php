@@ -37,9 +37,9 @@ final class StoreGenerationImage implements ShouldQueue
 
     public function handle(GenerationsHttpClient $generations): void
     {
-        $row = Generation::query()->whereKey($this->generation->getKey())->first();
+        $row = $this->generation->refresh();
 
-        if ($row === null || filled($row->image_path) || blank($row->image_url)) {
+        if (blank($row) || filled($row->image_path) || blank($row->image_url)) {
             return;
         }
 
@@ -51,13 +51,20 @@ final class StoreGenerationImage implements ShouldQueue
         }
 
         $disk = (string) config('generations.image_disk');
-        $path = self::path($row);
 
-        if (Storage::disk($disk)->put($path, $generations->download((string) $row->image_url)) !== true) {
+        $download = Storage::disk($disk)->put(
+            $path = self::path($row),
+            $generations->download($row->image_url),
+        );
+
+        if (! $download) {
             throw new RuntimeException("The image disk refused to write [{$path}].");
         }
 
-        $row->forceFill(['image_path' => $path, 'image_disk' => $disk])->save();
+        $row->forceFill([
+            'image_path' => $path,
+            'image_disk' => $disk,
+        ])->save();
     }
 
     /**
