@@ -72,7 +72,9 @@ final readonly class RecordPixelforgeWebhook
 
         $receipt = $this->record(
             eventId: $eventId,
-            type: $type?->getKey() ?? (string) ($payload['type'] ?? $this->header($request, 'Pixelforge-Event-Type')),
+            // The cast is not decoration: EventType is string-backed, but getKey() is typed int|string for
+            // enums in general, and this column only ever holds the provider's dotted wire name.
+            type: (string) ($type?->getKey() ?? $payload['type'] ?? $this->header($request, 'Pixelforge-Event-Type')),
             attempt: $this->attempt($request),
             payload: $payload,
             signatureValid: $this->signatures->verify($this->header($request, 'Pixelforge-Signature'), $raw),
