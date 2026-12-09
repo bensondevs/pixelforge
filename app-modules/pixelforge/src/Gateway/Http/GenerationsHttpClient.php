@@ -55,6 +55,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
     }
 
     /**
+     * @throws \Laravel\Ai\Exceptions\AiException the mapped failure for an answer that was not 2xx
      * @throws \Illuminate\Http\Client\RequestException on a non-2xx response
      */
     public function retrieve(string $providerGenerationId): Generation

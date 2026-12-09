@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * `event_id` is unique because Pixelforge documents at-least-once delivery, and the only honest
  * dedupe is the one the database enforces - a check-then-insert here would race two deliveries of
- * the same event and settle a generation twice.
+ * the same event and settle a generation twice. It is a string rather than a uuid because the
+ * provider's own ids are `evt_`-prefixed tokens it never promises to be ulids.
  *
  * The foreign key is nullOnDelete rather than cascade: when a user's history is deleted, the events
  * that describe what the provider did stay, because they are also the audit trail for the money.
@@ -28,7 +29,7 @@ return new class extends Migration
     {
         Schema::create('generation_webhook_events', static function (Blueprint $table): void {
             $table->id();
-            $table->uuid('event_id')->unique();
+            $table->string('event_id', 64)->unique();
             $table->string('type', 64);
             $table->unsignedTinyInteger('delivery_attempt')->nullable();
             $table->foreignId('generation_id')->nullable()->constrained('generations')->nullOnDelete();

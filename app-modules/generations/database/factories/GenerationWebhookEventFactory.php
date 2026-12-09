@@ -20,30 +20,39 @@ class GenerationWebhookEventFactory extends Factory
      * A delivery that arrived, passed its signature check and was matched to a generation.
      *
      * The payload is the whole event body rather than a reference, because a receipt has to be
-     * readable after the generation it describes is gone.
+     * readable after the generation it describes is gone - and replayable, which means it needs the
+     * rates the generation was billed at, since a payload without them cannot be priced.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
+        $eventId = 'evt_' . Str::upper(Str::random(26));
         $providerId = 'gen_' . Str::lower(Str::random(20));
 
         return [
-            'event_id' => (string) Str::uuid(),
+            'event_id' => $eventId,
             'type' => 'generation.succeeded',
             'delivery_attempt' => 1,
             'generation_id' => null,
             'payload' => [
-                'id' => $providerId,
-                'object' => 'generation',
+                'id' => $eventId,
+                'object' => 'event',
                 'type' => 'generation.succeeded',
-                'created' => now()->getTimestamp(),
+                'created_at' => now()->timezone('UTC')->format('Y-m-d\TH:i:s\Z'),
                 'data' => [
                     'object' => [
                         'id' => $providerId,
                         'object' => 'generation',
                         'status' => 'succeeded',
                         'model' => 'pixelforge-image-1',
+                        'metadata' => ['app_generation_uuid' => 'not-the-row'],
+                        'rates' => [
+                            'input_text_tokens' => '5.00',
+                            'input_image_tokens' => '10.00',
+                            'output_tokens' => '40.00',
+                            'reasoning_tokens' => '12.50',
+                        ],
                     ],
                 ],
             ],

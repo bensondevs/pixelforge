@@ -82,7 +82,13 @@ final readonly class GenerationStateRecorder
         return $this->fromAccepted($state);
     }
 
-    private function resolve(PixelforgeGeneration $state): ?Generation
+    /**
+     * The row a provider object belongs to, or null when nothing here matches it.
+     *
+     * Public because the webhook path asks the same question before it decides whether an event can be
+     * applied at all - one matching rule, shared by both writers rather than restated in the second.
+     */
+    public function resolve(PixelforgeGeneration $state): ?Generation
     {
         return Generation::query()
             ->when(
