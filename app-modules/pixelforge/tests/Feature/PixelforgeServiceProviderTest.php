@@ -101,7 +101,15 @@ it('leaves the refresh path unfloored so a failed refresh stays a failed refresh
         ->and(cache(config('pixelforge.pricing_cache_key')))->toBeNull();
 });
 
-it('resolves the seams a later phase rebinds', function () {
+it('supplies its own defaults for a seam nobody has claimed', function () {
+    // A booted app resolves the terminal seam to the generations module, which claims it. So the defaults
+    // are proven the way they are actually reached: an empty container, then this module registering.
+    app()->offsetUnset(WatchesProviderGeneration::class);
+    app()->offsetUnset(ObservesTerminalGeneration::class);
+    app()->offsetUnset(ProvidesRecordedDailyCost::class);
+
+    (new PixelforgeServiceProvider(app()))->register();
+
     expect(app(WatchesProviderGeneration::class))->toBeInstanceOf(HttpGenerationWatcher::class)
         ->and(app(ObservesTerminalGeneration::class))->toBeInstanceOf(NullTerminalGenerationObserver::class)
         ->and(app(ProvidesRecordedDailyCost::class))->toBeInstanceOf(NullRecordedDailyCost::class);

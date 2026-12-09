@@ -10,12 +10,14 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use PromptEdit\Finance\Actions\Wallet\HoldCredits;
 use PromptEdit\Finance\Tests\Feature\CreditIntegrityTestCase;
 use PromptEdit\Finance\Tests\Support\CreditFixture;
 use PromptEdit\Generations\Enums\GenerationStatus;
+use PromptEdit\Generations\Jobs\StoreGenerationImage;
 use PromptEdit\Generations\Jobs\SubmitGenerationToProvider;
 use PromptEdit\Generations\Models\Generation;
 use PromptEdit\Generations\Support\GenerationStateRecorder;
@@ -49,6 +51,10 @@ beforeEach(function () {
 
     // The gateway's wait loop would otherwise sleep for real between looks.
     Sleep::fake();
+
+    // A finished submission queues a copy of the picture; the queue itself is not what these tests are
+    // about, and letting it run would write real files into storage on every succeeded submit.
+    Queue::fake();
 });
 
 function pngBytes(): string
@@ -141,10 +147,19 @@ it('submits through the sdk and records the answer on the row it was held for', 
         ->and($fresh?->provider_generation_id)->toBe(GenerationPayload::PROVIDER_GENERATION_ID)
         ->and($fresh?->usage)->toBe(GenerationPayload::succeeded()['usage'])
         ->and($fresh?->rates)->toBe(GenerationPayload::RATES)
-        ->and($fresh?->image_url)->toBe(GenerationPayload::imageUrl());
+        ->and($fresh?->image_url)->toBe(GenerationPayload::imageUrl())
+        ->and($fresh?->charged_cents)->toBe(39)
+        ->and($fresh?->settled_at)->not->toBeNull();
 
-    // Nothing is charged here: the hold stays until the settle path reads the provider's own numbers.
-    $this->assertSame(984, CreditFixture::availableCents($user));
+    // The wait loop hands the finished generation to the same writer a webhook would, so the hold comes
+    // back and the provider's own numbers are billed before this job returns.
+    $this->assertSame(961, CreditFixture::availableCents($user));
+    $this->assertSame(
+        [['top_up', 1_000], ['hold', -16], ['hold_release', 16], ['capture', -39]],
+        CreditFixture::ledger($user),
+    );
+
+    Queue::assertPushed(StoreGenerationImage::class);
 
     Http::assertSent(function (Request $request) use ($generation): bool {
         if ($request->method() !== 'POST') {

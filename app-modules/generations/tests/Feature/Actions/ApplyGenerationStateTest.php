@@ -6,16 +6,24 @@ namespace PromptEdit\Generations\Tests\Feature\Actions;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Assert;
 use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Generations\Actions\ApplyGenerationState;
 use PromptEdit\Generations\Enums\GenerationStatus;
+use PromptEdit\Generations\Jobs\StoreGenerationImage;
 use PromptEdit\Generations\Models\Generation;
 use PromptEdit\Generations\Tests\Support\GenerationPayload;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as PixelforgeGeneration;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
+
+beforeEach(function () {
+    // A write that reaches a finish queues a copy of the picture. That job is the subject of its own
+    // file; here the fake keeps it from fetching over http in a test about the row.
+    Queue::fake();
+});
 
 /**
  * The single writer every caller of this module funnels through.
@@ -138,6 +146,45 @@ it('reads the row as the database holds it rather than as the caller remembers i
 
     expect($fresh?->status)->toBe(GenerationStatus::Succeeded)
         ->and($fresh?->usage)->toBeNull();
+});
+
+it('settles the money the moment a generation reaches its finish', function () {
+    $generation = Generation::factory()->queued()->create(['hold_cents' => 16]);
+
+    applied($generation, GenerationPayload::succeeded([
+        'metadata' => ['app_generation_uuid' => $generation->uuid],
+    ]));
+
+    $fresh = $generation->fresh();
+
+    // Writing the state and settling it are one decision: a row that says succeeded but was never
+    // billed is a row the reconciliation job has to guess about, and guessing about money is the
+    // thing this module exists to avoid.
+    expect($fresh?->settled_at)->not->toBeNull()
+        ->and($fresh?->hold_released_at)->not->toBeNull()
+        ->and($fresh?->charged_cents)->toBe(39)
+        ->and($fresh?->provider_cost_nanodollars?->toUsdString(9))->toBe('0.305510000')
+        // The counter still counts provider writes, not the bookkeeping that follows one.
+        ->and($fresh?->event_sequence)->toBe(1);
+
+    Queue::assertPushed(StoreGenerationImage::class);
+});
+
+it('leaves the money alone while a generation is still running', function () {
+    $generation = Generation::factory()->queued()->create(['hold_cents' => 16]);
+
+    applied($generation, GenerationPayload::processing([
+        'metadata' => ['app_generation_uuid' => $generation->uuid],
+    ]));
+
+    $fresh = $generation->fresh();
+
+    expect($fresh?->status)->toBe(GenerationStatus::Processing)
+        ->and($fresh?->settled_at)->toBeNull()
+        ->and($fresh?->charged_cents)->toBeNull()
+        ->and($fresh?->hold_released_at)->toBeNull();
+
+    Queue::assertNotPushed(StoreGenerationImage::class);
 });
 
 it('records the failure the provider reported and charges nothing for it', function () {

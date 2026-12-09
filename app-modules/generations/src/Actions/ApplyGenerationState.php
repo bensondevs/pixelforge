@@ -6,6 +6,7 @@ namespace PromptEdit\Generations\Actions;
 
 use Illuminate\Support\Facades\DB;
 use PromptEdit\Generations\Enums\GenerationStatus;
+use PromptEdit\Generations\Jobs\StoreGenerationImage;
 use PromptEdit\Generations\Models\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as PixelforgeGeneration;
 
@@ -25,9 +26,16 @@ use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as Pixelfor
  *
  * Returning false is a result, not a failure. A caller that is told "no" has lost nothing - the row is
  * further along than the payload it was holding, which is the outcome it wanted anyway.
+ *
+ * A write that reaches a finish is also a money event, so it settles in the same transaction: a row that
+ * says succeeded but was never billed would leave the difference to be guessed at later, by whichever
+ * report noticed it. Storing the picture is the one part that waits, because it costs the provider a
+ * request and nobody should pay one inside a database transaction.
  */
 final class ApplyGenerationState
 {
+    public function __construct(private readonly SettleGenerationCost $settleGenerationCost) {}
+
     /**
      * Record the provider's answer on the row, if the row is allowed to move.
      */
@@ -49,7 +57,7 @@ final class ApplyGenerationState
                 return false;
             }
 
-            return $row->forceFill([
+            $recorded = $row->forceFill([
                 'provider_generation_id' => $state->id,
                 'status' => $status,
                 'usage' => $state->usage?->toArray(),
@@ -67,6 +75,16 @@ final class ApplyGenerationState
                 'event_sequence' => $row->event_sequence + 1,
                 'last_synced_at' => now(),
             ])->save();
+
+            if ($recorded && $status->isTerminal()) {
+                ($this->settleGenerationCost)($row);
+
+                if ($status->isBillable() && filled($row->image_url)) {
+                    StoreGenerationImage::dispatch($row)->afterCommit();
+                }
+            }
+
+            return $recorded;
         });
     }
 
