@@ -7,14 +7,24 @@ namespace PromptEdit\Pixelforge\Providers;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Ai;
+use PromptEdit\Finance\Contracts\ProvidesPricingSnapshot;
+use PromptEdit\Finance\Support\CachedPricingSnapshot;
+use PromptEdit\Finance\Support\ConfigPricingSnapshot;
+use PromptEdit\Pixelforge\Console\Commands\ReconcileUsage;
+use PromptEdit\Pixelforge\Console\Commands\RefreshPricing;
+use PromptEdit\Pixelforge\Console\Commands\VerifyConfig;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
+use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
+use PromptEdit\Pixelforge\Support\FallbackPricingSnapshot;
 use PromptEdit\Pixelforge\Support\HttpGenerationWatcher;
+use PromptEdit\Pixelforge\Support\HttpPricingSnapshot;
+use PromptEdit\Pixelforge\Support\NullRecordedDailyCost;
 use PromptEdit\Pixelforge\Support\NullTerminalGenerationObserver;
 use PromptEdit\Pixelforge\Support\OutboundRecorder;
 use PromptEdit\Pixelforge\Support\PixelforgeConfig;
@@ -39,11 +49,38 @@ class PixelforgeServiceProvider extends ServiceProvider
         // with the instance the container built before the swap.
         $this->app->bind(PixelforgeImageGateway::class);
 
-        // The two seams Phase 3 rebinds without touching the gateway: how a generation's state is
-        // learned, and who hears about it once it stops moving. The defaults are the ones this phase
-        // can honestly offer - ask the api, and nobody settles anything yet.
+        // The three seams a later phase rebinds without touching the gateway: how a generation's state
+        // is learned, who hears about it once it stops moving, and where the local half of a usage
+        // comparison comes from. The defaults are the ones this phase can honestly offer - ask the api,
+        // nobody settles anything yet, and nothing has been recorded yet either.
         $this->app->bind(WatchesProviderGeneration::class, HttpGenerationWatcher::class);
         $this->app->bind(ObservesTerminalGeneration::class, NullTerminalGenerationObserver::class);
+        $this->app->bind(ProvidesRecordedDailyCost::class, NullRecordedDailyCost::class);
+
+        // Where finance gets its rates. Its own default reads config/finance.php, and this module -
+        // which depends on it, and so registers after it - replaces that with the provider's published
+        // table. The cache wrapper is not optional: an estimate is priced on every request, and
+        // HttpPricingSnapshot alone would put a network call behind the generate page.
+        //
+        // The order the three wrap each other matters more than the classes suggest. `refresh()` has to
+        // reach the endpoint or fail loudly, because a refresh that quietly wrote the fallback table
+        // would turn a provider outage into a price change; so the floor belongs outside the cache, on
+        // the read path only, where a stale-but-real table beats no table at all.
+        $this->app->bind(HttpPricingSnapshot::class);
+        $this->app->scoped(
+            CachedPricingSnapshot::class,
+            fn ($app): CachedPricingSnapshot => new CachedPricingSnapshot(
+                $app->make(HttpPricingSnapshot::class),
+                $app->make(PixelforgeConfig::class)->pricingCacheKey(),
+            ),
+        );
+        $this->app->scoped(
+            ProvidesPricingSnapshot::class,
+            fn ($app): FallbackPricingSnapshot => new FallbackPricingSnapshot(
+                $app->make(CachedPricingSnapshot::class),
+                $app->make(ConfigPricingSnapshot::class),
+            ),
+        );
 
         // The SDK has no idea what Pixelforge is until this module boots: Ai::extend() registers the
         // driver, and config/ai.php's providers.pixelforge.driver picks it up by name. The manager
@@ -52,6 +89,14 @@ class PixelforgeServiceProvider extends ServiceProvider
             'pixelforge',
             fn ($app, array $config): PixelforgeProvider => new PixelforgeProvider($config, $app->make(Dispatcher::class)),
         );
+
+        // The operator-facing half of the module: what a deploy can check, what the scheduler runs, and
+        // what an admin can reconcile by hand. Only refresh-pricing is scheduled; see routes/console.php.
+        $this->commands([
+            VerifyConfig::class,
+            RefreshPricing::class,
+            ReconcileUsage::class,
+        ]);
     }
 
     public function boot(): void
