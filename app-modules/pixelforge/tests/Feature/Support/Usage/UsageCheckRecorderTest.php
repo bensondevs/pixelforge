@@ -55,7 +55,7 @@ it('keeps a day and answers with how many days it was given', function () {
 
     $check = UsageCheck::query()->sole();
 
-    expect($check->date->format('Y-m-d'))->toBe('2026-11-01')
+    expect($check->date)->toBe('2026-11-01')
         ->and($check->provider_generations)->toBe(3)
         ->and($check->provider_cost_nanodollars->toInt())->toBe(169_080_000)
         ->and($check->recorded_cost_nanodollars->toInt())->toBe(100_000_000)

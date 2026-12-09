@@ -21,8 +21,12 @@ use PromptEdit\Finance\Support\Money\NanoMoney;
  * The rows are keyed by day rather than appended, so `checked_at` is when the *statement* was last made,
  * not when the day was first looked at - which is the timestamp an operator needs in order to trust it.
  *
+ * `date` is a string on purpose, like the day bucket in every other report here. Casting it would make
+ * Eloquent write `2026-11-01 00:00:00` into a DATE column while the recorder's key stays `2026-11-01`, and
+ * a unique column with two spellings of one day is a table that quietly holds two rows per day.
+ *
  * @property int $id
- * @property Carbon $date
+ * @property string $date
  * @property int $provider_generations
  * @property NanoMoney $provider_cost_nanodollars
  * @property NanoMoney $recorded_cost_nanodollars
@@ -48,7 +52,6 @@ class UsageCheck extends Model
     protected function casts(): array
     {
         return [
-            'date' => 'date',
             'provider_generations' => 'integer',
             'provider_cost_nanodollars' => NanoMoneyCast::class,
             'recorded_cost_nanodollars' => NanoMoneyCast::class,

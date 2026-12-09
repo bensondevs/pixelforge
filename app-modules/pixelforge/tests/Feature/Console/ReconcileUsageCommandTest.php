@@ -172,7 +172,7 @@ it('keeps the comparison it printed, one row per utc day', function () {
     $checks = UsageCheck::query()->orderBy('date')->get();
 
     expect($checks)->toHaveCount(2)
-        ->and($checks[0]->date->format('Y-m-d'))->toBe('2026-11-01')
+        ->and($checks[0]->date)->toBe('2026-11-01')
         ->and($checks[0]->provider_generations)->toBe(3)
         ->and($checks[0]->provider_cost_nanodollars->toInt())->toBe(169_080_000)
         ->and($checks[0]->recorded_cost_nanodollars->toInt())->toBe(100_000_000)

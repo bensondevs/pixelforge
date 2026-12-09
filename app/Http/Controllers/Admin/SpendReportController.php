@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use PromptEdit\Generations\Support\DailySpendReport;
+use PromptEdit\Pixelforge\Support\Usage\UsageCheckReport;
 
 /**
  * The operator's view of what the site spent, and what it cost to spend it.
@@ -16,6 +17,10 @@ use PromptEdit\Generations\Support\DailySpendReport;
  * This controller owns exactly one decision: which UTC days a bare URL means. Everything about the
  * numbers themselves lives in `DailySpendReport`, which is also where `pixelforge:reconcile-usage` reads
  * them from, so the page and the command cannot end up describing different windows.
+ *
+ * The provider's side of those same days comes from `UsageCheckReport`, which reads what the reconcile
+ * run kept. Nothing here asks Pixelforge for a bill during a page render - the comparison is the
+ * scheduled command's job, and this page reads its output.
  *
  * The two endpoints are validated as `Y-m-d` rather than as any date PHP can imagine, because the only
  * thing that writes them is an `<input type="date">`. A stricter rule means a value that reaches the
@@ -28,7 +33,10 @@ class SpendReportController extends Controller
     /** The window a bare `/admin/report` covers, counting today - the same span the reconcile command defaults to. */
     private const int DEFAULT_DAYS = 30;
 
-    public function __construct(private readonly DailySpendReport $report) {}
+    public function __construct(
+        private readonly DailySpendReport $report,
+        private readonly UsageCheckReport $usage,
+    ) {}
 
     public function __invoke(Request $request): Response
     {
@@ -58,6 +66,8 @@ class SpendReportController extends Controller
             'days' => $this->report->days($from, $to),
             'users' => $this->report->users($from, $to),
             'totals' => $this->report->totals($from, $to),
+            // What the provider says it billed for the same days, kept by the scheduled reconcile run.
+            'reconciliation' => $this->usage->for($from, $to),
             // The window comes back as props as well as inside the numbers, so the two date inputs can
             // be seeded from the page they are on instead of guessing from today.
             'from' => $from->format('Y-m-d'),

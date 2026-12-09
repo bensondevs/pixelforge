@@ -2,9 +2,11 @@
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use PromptEdit\Generations\Enums\GenerationStatus;
 use PromptEdit\Generations\Models\Generation;
+use PromptEdit\Pixelforge\Models\UsageCheck;
 
 /**
  * The operator's spend report, and the admin flag that opens it.
@@ -17,12 +19,37 @@ use PromptEdit\Generations\Models\Generation;
  * The two halves of the commit are the report and who may see it. `is_admin` is the only gate on the
  * only page that reads everybody's money, so it is pinned as not-fillable - the profile form must not
  * be able to promote the person using it.
+ *
+ * The third half is the provider's own account of the same days. It arrives from `pixelforge_usage_checks`
+ * and never from the network: the page is opened by a human at a desk, and a render that fetched a bill
+ * would be slow, uncached and blank for anyone whose key is missing.
  */
 beforeEach(function () {
     // The suite has no built vite manifest, so blade cannot resolve the page's assets. The page itself
     // is asserted by path below, which is what pins these props to `admin/SpendReport.vue`.
     $this->withoutVite();
 });
+
+/**
+ * One kept comparison, written the way the reconcile command writes it.
+ */
+function reconciled(string $date, int $providerNanodollars, int $recordedNanodollars, ?string $checkedAt = null): UsageCheck
+{
+    return UsageCheck::create([
+        'date' => $date,
+        'provider_generations' => 3,
+        'provider_cost_nanodollars' => $providerNanodollars,
+        'recorded_cost_nanodollars' => $recordedNanodollars,
+        'drift_nanodollars' => $providerNanodollars - $recordedNanodollars,
+        'provider_tokens' => [
+            'input_text_tokens' => 41,
+            'input_image_tokens' => 0,
+            'output_tokens' => 3300,
+            'reasoning_tokens' => 2950,
+        ],
+        'checked_at' => $checkedAt ?? CarbonImmutable::now('UTC')->toDateTimeString(),
+    ]);
+}
 
 it('redirects a guest and refuses a signed-in user who is not an admin', function () {
     $this->get(route('admin.report'))->assertRedirect(route('login'));
@@ -188,6 +215,91 @@ it('narrows to the window the operator asked for', function () {
             ->where('from', $today->subDays(12)->format('Y-m-d'))
             ->where('to', $today->subDays(8)->format('Y-m-d')),
         );
+});
+
+it('puts what the provider says it billed beside the day it billed', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today]);
+    reconciled($today->format('Y-m-d'), 169_080_000, 100_000_000);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('reconciliation.days', 1)
+            ->where('reconciliation.days.0.date', $today->format('Y-m-d'))
+            ->where('reconciliation.days.0.providerGenerations', 3)
+            ->where('reconciliation.days.0.providerCostNanodollars', 169_080_000)
+            ->where('reconciliation.days.0.providerCostUsd', '0.169080000')
+            ->where('reconciliation.days.0.recordedCostNanodollars', 100_000_000)
+            ->where('reconciliation.days.0.recordedCostUsd', '0.100000000')
+            ->where('reconciliation.days.0.driftNanodollars', 69_080_000)
+            // The signed difference, spelled the way the command spells it: this is what an operator
+            // reads, and a drift that lost its sign would turn a finding into a clean row.
+            ->where('reconciliation.days.0.driftUsd', '0.069080000'),
+        );
+});
+
+it('reconciles only the days inside the window and dates the run by its newest look', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->subDays(40)]);
+
+    reconciled($today->subDays(40)->format('Y-m-d'), 1_000_000, 1_000_000, '2026-01-01 00:20:00');
+    reconciled($today->format('Y-m-d'), 169_080_000, 100_000_000, '2026-01-02 00:20:03');
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            // A day outside the window is not this report's business, and a `lastCheckedAt` taken from
+            // the first row rather than the newest would understate how stale the numbers are.
+            ->has('reconciliation.days', 1)
+            ->where('reconciliation.days.0.date', $today->format('Y-m-d'))
+            ->where('reconciliation.lastCheckedAt', '2026-01-02T00:20:03+00:00'),
+        );
+});
+
+it('keeps a day it never reconciled in the spend table and out of the reconciliation', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today]);
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today->subDay()]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            // The absence is the answer: a day with no check has not been compared, which is a different
+            // statement from a comparison that found nothing. A zero-filled row would make both tables
+            // agree by construction and teach nobody to look for the check.
+            ->has('days', 2)
+            ->has('reconciliation.days', 0)
+            ->where('reconciliation.lastCheckedAt', null),
+        );
+});
+
+it('reads the provider bill out of the table instead of going to fetch it', function () {
+    $admin = User::factory()->admin()->create();
+    $today = CarbonImmutable::now('UTC')->startOfDay();
+
+    Generation::factory()->for($admin, 'user')->succeeded()->create(['completed_at' => $today]);
+    reconciled($today->format('Y-m-d'), 169_080_000, 169_080_000);
+
+    Http::fake();
+
+    $this->actingAs($admin)
+        ->get(route('admin.report'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('reconciliation.days.0.driftNanodollars', 0)
+            ->where('reconciliation.days.0.driftUsd', '0.000000000'),
+        );
+
+    // Nothing on this page may reach the network, and the way to prove it is to have a faked client
+    // standing by that nobody spoke to.
+    Http::assertNothingSent();
 });
 
 it('refuses a window that runs backwards instead of guessing which one was meant', function () {

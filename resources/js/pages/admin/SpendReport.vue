@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import type { SpendDay, SpendTotals, SpendUser } from '@/types';
+import type {
+    SpendDay,
+    SpendReconciliation,
+    SpendTotals,
+    SpendUsageCheck,
+    SpendUser,
+} from '@/types';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -24,6 +30,7 @@ const props = defineProps<{
     days: SpendDay[];
     users: SpendUser[];
     totals: SpendTotals;
+    reconciliation: SpendReconciliation;
     from: string;
     to: string;
 }>();
@@ -40,7 +47,7 @@ const pageErrors = computed(() => page.props.errors);
 
 /** Everything the window can change, so picking a day refetches the report and not the whole layout. */
 const VISIT = {
-    only: ['days', 'users', 'totals', 'from', 'to'],
+    only: ['days', 'users', 'totals', 'reconciliation', 'from', 'to'],
     preserveScroll: true,
 };
 
@@ -76,6 +83,65 @@ watch(
 function inTheRed(row: SpendTotals): boolean {
     return row.profitCents < 0;
 }
+
+/**
+ * The days the reconcile run compared, keyed by the label both tables already use.
+ *
+ * A join in the browser rather than in the query, because the two sides come from two sources - the
+ * spend from `generations`, the comparison from a scheduled command - and a day only appears on the
+ * left when somebody used the site.
+ */
+const dayRows = computed(() => {
+    const checks = new Map<string, SpendUsageCheck>(
+        props.reconciliation.days.map((check) => [check.date, check]),
+    );
+
+    return props.days.map((day) => ({
+        ...day,
+        check: checks.get(day.date) ?? null,
+    }));
+});
+
+/**
+ * Nanodollars as this page prints them: the sign outside the symbol, the way `CreditFormatter::usd()`
+ * writes a cent amount. A drift is the one figure here that can come back negative, and `$-0.02` is not
+ * how this app spells a negative.
+ */
+function nano(label: string): string {
+    return label.startsWith('-') ? `-$${label.slice(1)}` : `$${label}`;
+}
+
+/** Only a day that disagrees is coloured; an agreement should not borrow the red of a problem. */
+function drifted(check: SpendUsageCheck | null): boolean {
+    return check !== null && check.driftNanodollars !== 0;
+}
+
+/** What an unreconciled day looks like in a cell: nothing claimed, nothing compared. */
+const NO_CHECK = '—';
+
+/** The provider's own claim for the day, or the dash for a day the run never wrote. */
+function billed(check: SpendUsageCheck | null): string {
+    return check === null ? NO_CHECK : nano(check.providerCostUsd);
+}
+
+/** The same day's drift, sign and all: which side is short is the finding, not how far off. */
+function driftLabel(check: SpendUsageCheck | null): string {
+    return check === null ? NO_CHECK : nano(check.driftUsd);
+}
+
+/**
+ * The one sentence about the provider's side of the money, and it is written here rather than in the
+ * markup because the date has to be cut out of an ISO string: parsing it into a `Date` would move the
+ * comparison into the reader's own time zone, and the check ran at 00:20 UTC.
+ */
+const reconciliationNote = computed(() => {
+    const checkedAt = props.reconciliation.lastCheckedAt;
+
+    return checkedAt === null
+        ? 'No day in this window has been compared with the Pixelforge bill yet. ' +
+              'The check runs at 00:20 UTC, once PIXELFORGE_API_KEY is set.'
+        : `Days above were compared with the Pixelforge bill, most recently at ${checkedAt.slice(11, 16)} UTC on ${checkedAt.slice(0, 10)}.`;
+});
 </script>
 
 <template>
@@ -177,11 +243,13 @@ function inTheRed(row: SpendTotals): boolean {
                     <TableHead class="text-right">Charged</TableHead>
                     <TableHead class="text-right">Provider cost</TableHead>
                     <TableHead class="text-right">Margin</TableHead>
+                    <TableHead class="text-right">Provider bill</TableHead>
+                    <TableHead class="text-right">Drift</TableHead>
                 </TableRow>
             </TableHeader>
 
             <TableBody>
-                <TableRow v-for="row in days" :key="row.date">
+                <TableRow v-for="row in dayRows" :key="row.date">
                     <!-- Printed as written: this is a bucket label the query grouped on, so parsing it
                          as an instant would re-bucket it in the browser's own time zone. -->
                     <TableCell class="whitespace-nowrap tabular-nums">
@@ -209,6 +277,25 @@ function inTheRed(row: SpendTotals): boolean {
                         "
                     >
                         {{ row.profit }}
+                    </TableCell>
+
+                    <!-- What the provider's own endpoint says it billed for the day, from the table the
+                         scheduled comparison writes. A day nobody compared shows a dash rather than a
+                         zero: "the provider billed nothing" and "nobody checked" are different findings
+                         and only the second one asks for a look. -->
+                    <TableCell class="text-right tabular-nums">
+                        {{ billed(row.check) }}
+                    </TableCell>
+
+                    <TableCell
+                        :class="
+                            cn(
+                                'text-right tabular-nums',
+                                drifted(row.check) && 'text-destructive',
+                            )
+                        "
+                    >
+                        {{ driftLabel(row.check) }}
                     </TableCell>
                 </TableRow>
             </TableBody>
@@ -266,17 +353,26 @@ function inTheRed(row: SpendTotals): boolean {
             </TableBody>
         </Table>
 
-        <!-- The honesty clause: nothing on this page asked the provider for its bill, so the comparison
-             against GET /v1/usage belongs to `pixelforge:reconcile-usage` and not to these tables. -->
+        <!-- The honesty clause, now with the provider's side of the money in it: the fetch still never
+             happens here, because the comparison was made by the scheduled command and is read out of
+             the table it keeps. -->
         <div class="space-y-1.5 text-sm text-muted-foreground">
             <p>
-                Both columns come from this installation's own rows:
+                Both spend columns come from this installation's own rows:
                 <code class="font-mono">charged</code> is what left a wallet,
                 <code class="font-mono">provider cost</code> is what a provider
-                response said it billed. No figure here was checked against
-                Pixelforge's own accounting: comparing the two is
-                <code class="font-mono">pixelforge:reconcile-usage</code>'s job,
-                and that command's numbers are not on this page.
+                response said it billed.
+                {{ reconciliationNote }}
+            </p>
+
+            <p>
+                The drift is the provider's bill minus this installation's
+                recorded cost, so a positive one means the provider says it
+                billed more than the ledger shows and a negative one means the
+                reverse. It is an investigation rather than an invoice: the
+                provider's numbers arrive a day late and only cover days the
+                command has actually compared, which is why an unchecked day
+                shows a dash and not an agreement.
             </p>
 
             <p>

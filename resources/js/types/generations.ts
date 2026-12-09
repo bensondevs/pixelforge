@@ -162,6 +162,37 @@ export type SpendUser = SpendTotals & {
 };
 
 /**
+ * One UTC day the reconcile run compared with Pixelforge's own accounting.
+ *
+ * `providerCostNanodollars` is what the provider's bill claims for the day - a different source from
+ * `SpendTotals.providerCostNanodollars`, which is what this installation wrote down from generation
+ * responses. `driftNanodollars` is the first minus the second, and the only money figure on the report
+ * that can go negative: either side can be the one that is short.
+ */
+export type SpendUsageCheck = {
+    date: string;
+    providerGenerations: number;
+    providerCostNanodollars: number;
+    providerCostUsd: string;
+    recordedCostNanodollars: number;
+    recordedCostUsd: string;
+    driftNanodollars: number;
+    driftUsd: string;
+    checkedAt: string;
+};
+
+/**
+ * The kept comparisons for a window, oldest day first.
+ *
+ * A day the run never wrote is absent rather than zero-filled - "nobody compared this day" is not the
+ * same statement as "the two sides agreed", and a row of zeros would look like the second one.
+ */
+export type SpendReconciliation = {
+    lastCheckedAt: string | null;
+    days: SpendUsageCheck[];
+};
+
+/**
  * A `Select` option built from an enum: `value` is what gets posted, `label` what gets read.
  */
 export type Option<T extends string = string> = {
