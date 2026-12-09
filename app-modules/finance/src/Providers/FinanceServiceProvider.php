@@ -51,7 +51,10 @@ class FinanceServiceProvider extends ServiceProvider
      */
     protected function registerPricing(): void
     {
-        $this->app->bind(ProvidesPricingSnapshot::class, fn (): ConfigPricingSnapshot => new ConfigPricingSnapshot);
+        $this->app->bind(
+            ProvidesPricingSnapshot::class,
+            fn (): ConfigPricingSnapshot => new ConfigPricingSnapshot,
+        );
 
         $this->app->scoped(PriceEstimator::class);
     }

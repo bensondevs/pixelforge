@@ -42,8 +42,7 @@ final readonly class UserCreditLedger
      */
     public function query(): Builder
     {
-        return Transaction::query()
-            ->where('wallet_id', $this->wallet()->getKey());
+        return Transaction::query()->whereBelongsTo($this->wallet());
     }
 
     /**
@@ -51,15 +50,11 @@ final readonly class UserCreditLedger
      */
     public function entries(?int $limit = null): array
     {
-        $query = $this->query()
+        return array_values($this->query()
             ->tap(new Confirmed)
-            ->latest('id');
-
-        if ($limit !== null) {
-            $query->limit($limit);
-        }
-
-        return array_values($query->get()
+            ->latest('id')
+            ->when(filled($limit), static fn (Builder $query): Builder => $query->limit($limit))
+            ->get()
             ->map(static fn (Transaction $transaction): CreditLedgerEntry => CreditLedgerEntry::fromTransaction($transaction))
             ->all());
     }
@@ -85,7 +80,7 @@ final readonly class UserCreditLedger
 
     private function wallet(): Wallet
     {
-        return $this->creditBalanceWallet->wallet($this->user);
+        return once(fn (): Wallet => $this->creditBalanceWallet->wallet($this->user));
     }
 
     private function sumByType(CreditTransactionType $type): int | string | float

@@ -22,9 +22,9 @@ use Stringable;
  */
 final readonly class NanoMoney implements JsonSerializable, Stringable
 {
-    public const NANODOLLARS_PER_USD = 1_000_000_000;
+    public const int NANODOLLARS_PER_USD = 1_000_000_000;
 
-    public const NANODOLLARS_PER_CENT = 10_000_000;
+    public const int NANODOLLARS_PER_CENT = 10_000_000;
 
     private const int MAX_DECIMALS = 9;
 
@@ -49,7 +49,7 @@ final readonly class NanoMoney implements JsonSerializable, Stringable
     {
         $value = trim($usd);
 
-        if ($value === '') {
+        if (blank($value)) {
             throw new InvalidArgumentException('Cannot parse an empty amount.');
         }
 
