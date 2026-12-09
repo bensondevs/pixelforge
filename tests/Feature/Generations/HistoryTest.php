@@ -234,6 +234,25 @@ it('forbids retrying a generation that is not yours', function () {
         ->and($user->refresh()->getCreditBalance()->available())->toBe(1_000);
 });
 
+it('tells a broke owner to top up rather than failing the retry button', function () {
+    $user = creditUser(5);
+    $first = Generation::factory()->for($user, 'user')->succeeded()->create();
+
+    // `RetryGeneration` documents that it can throw `InsufficientCredits`, and a retry is a plain
+    // `Request` rather than a FormRequest, so nothing prices the click beforehand: the refusal has to be
+    // caught here, or an empty wallet turns a button into a 500 - on the one page whose whole job is
+    // showing somebody what they already spent.
+    $this->actingAs($user)
+        ->post(route('generations.retry', $first))
+        ->assertRedirect()
+        ->assertSessionHasErrors('credits');
+
+    expect(Generation::count())->toBe(1)
+        ->and($user->refresh()->getCreditBalance()->available())->toBe(5);
+
+    Queue::assertNothingPushed();
+});
+
 it('keeps an unverified user out of the history', function () {
     $user = User::factory()->unverified()->create();
 

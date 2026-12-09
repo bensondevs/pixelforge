@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use PromptEdit\Finance\Exceptions\InsufficientCredits;
 use PromptEdit\Generations\Actions\RetryGeneration;
 use PromptEdit\Generations\DataTransferObjects\GenerationPresenter;
 use PromptEdit\Generations\Enums\GenerationStatus;
@@ -90,6 +91,12 @@ class GenerationController extends Controller
 
     /**
      * Buy the same picture again as a new generation.
+     *
+     * A retry prices today's rates rather than the ones the first attempt saw, so a row that was
+     * affordable last week can be unaffordable now - and unlike the generate form, this request carries
+     * no fields to validate a price against. Both refusals belong on the page as errors rather than as a
+     * 500: `DomainException` says the row is not in a state to be bought again, `InsufficientCredits`
+     * says the person is not, and only the second one has a way out that is not a different picture.
      */
     public function retry(Request $request, Generation $generation): RedirectResponse
     {
@@ -99,6 +106,8 @@ class GenerationController extends Controller
             ($this->retryGeneration)($generation);
         } catch (DomainException $failure) {
             return back()->withErrors(['generation' => $failure->getMessage()]);
+        } catch (InsufficientCredits $failure) {
+            return back()->withErrors(['credits' => $failure->toValidationMessage()]);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Retry started.')]);

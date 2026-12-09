@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/table';
 import { useGenerationPolling } from '@/composables/useGenerationPolling';
 import { usd } from '@/lib/money';
+import { index as creditsIndex } from '@/routes/credits';
 import {
     create as generatePage,
     index as generationsIndex,
@@ -121,6 +122,22 @@ watch(statusFilter, (value) => {
         </div>
 
         <InputError :message="pageErrors.generation" />
+
+        <!-- A retry is priced at today's rates, so a row that was affordable when it ran may not be
+             affordable now. Its own field, because the way out is a top-up rather than a different
+             picture - the same split the generate form makes. -->
+        <div v-if="pageErrors.credits" class="space-y-1">
+            <InputError :message="pageErrors.credits" />
+
+            <p class="text-sm text-muted-foreground">
+                <a
+                    :href="creditsIndex.url()"
+                    class="underline underline-offset-4"
+                    >Add credits</a
+                >
+                and retry.
+            </p>
+        </div>
 
         <p v-if="polling" class="text-sm text-muted-foreground">
             Updating while a generation is still running.
