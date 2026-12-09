@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -15,9 +16,12 @@ use PromptEdit\Finance\Support\CachedPricingSnapshot;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\ProvidesRecordedDailyCost;
 use PromptEdit\Pixelforge\Contracts\WatchesProviderGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeGeneration;
+use PromptEdit\Pixelforge\DataTransferObjects\PixelforgeWatchedGeneration;
 use PromptEdit\Pixelforge\Exceptions\PixelforgeOverloaded;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
 use PromptEdit\Pixelforge\PixelforgeProvider;
+use PromptEdit\Pixelforge\Providers\PixelforgeServiceProvider;
 use PromptEdit\Pixelforge\Support\HttpGenerationWatcher;
 use PromptEdit\Pixelforge\Support\HttpPricingSnapshot;
 use PromptEdit\Pixelforge\Support\NullRecordedDailyCost;
@@ -101,6 +105,40 @@ it('resolves the seams a later phase rebinds', function () {
     expect(app(WatchesProviderGeneration::class))->toBeInstanceOf(HttpGenerationWatcher::class)
         ->and(app(ObservesTerminalGeneration::class))->toBeInstanceOf(NullTerminalGenerationObserver::class)
         ->and(app(ProvidesRecordedDailyCost::class))->toBeInstanceOf(NullRecordedDailyCost::class);
+});
+
+it('leaves a seam alone when another module already claimed it', function () {
+    $watcher = new class implements WatchesProviderGeneration
+    {
+        public function terminalState(string $providerGenerationId): PixelforgeWatchedGeneration
+        {
+            throw new RuntimeException('This watcher was only bound to prove the binding survives.');
+        }
+    };
+    $observer = new class implements ObservesTerminalGeneration
+    {
+        public function observe(PixelforgeGeneration $generation): void {}
+    };
+    $recorded = new class implements ProvidesRecordedDailyCost
+    {
+        public function dailyNanodollars(CarbonImmutable $from, CarbonImmutable $to): array
+        {
+            return [];
+        }
+    };
+
+    // Registering a module happens once per boot, and the module that depends on pixelforge registers
+    // first - so claiming a seam looks impossible from the outside. It works because pixelforge only
+    // supplies a default, and a default that overwrote a claim would silently undo the whole seam.
+    app()->instance(WatchesProviderGeneration::class, $watcher);
+    app()->instance(ObservesTerminalGeneration::class, $observer);
+    app()->instance(ProvidesRecordedDailyCost::class, $recorded);
+
+    (new PixelforgeServiceProvider(app()))->register();
+
+    expect(app(WatchesProviderGeneration::class))->toBe($watcher)
+        ->and(app(ObservesTerminalGeneration::class))->toBe($observer)
+        ->and(app(ProvidesRecordedDailyCost::class))->toBe($recorded);
 });
 
 it('registers its console commands with the kernel', function () {

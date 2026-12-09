@@ -49,13 +49,15 @@ class PixelforgeServiceProvider extends ServiceProvider
         // with the instance the container built before the swap.
         $this->app->bind(PixelforgeImageGateway::class);
 
-        // The three seams a later phase rebinds without touching the gateway: how a generation's state
+        // The three seams another module rebinds without touching the gateway: how a generation's state
         // is learned, who hears about it once it stops moving, and where the local half of a usage
-        // comparison comes from. The defaults are the ones this phase can honestly offer - ask the api,
-        // nobody settles anything yet, and nothing has been recorded yet either.
-        $this->app->bind(WatchesProviderGeneration::class, HttpGenerationWatcher::class);
-        $this->app->bind(ObservesTerminalGeneration::class, NullTerminalGenerationObserver::class);
-        $this->app->bind(ProvidesRecordedDailyCost::class, NullRecordedDailyCost::class);
+        // comparison comes from. bindIf and not bind, because composer registers this module last -
+        // whoever depends on it has already claimed these contracts by now, and a plain bind() would
+        // erase that claim with the default every time. The defaults are what this module can honestly
+        // offer when nobody has claimed anything: ask the api, nobody settles anything, nothing recorded.
+        $this->app->bindIf(WatchesProviderGeneration::class, HttpGenerationWatcher::class);
+        $this->app->bindIf(ObservesTerminalGeneration::class, NullTerminalGenerationObserver::class);
+        $this->app->bindIf(ProvidesRecordedDailyCost::class, NullRecordedDailyCost::class);
 
         // Where finance gets its rates. Its own default reads config/finance.php, and this module -
         // which depends on it, and so registers after it - replaces that with the provider's published
