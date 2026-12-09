@@ -230,6 +230,20 @@ it('marks a new account as nobody special and keeps the flag out of mass assignm
         ->and($user->isDirty('is_admin'))->toBeFalse();
 });
 
+it('shares the admin flag on the page, which is the only way the sidebar can know whether to offer the row', function () {
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.user.is_admin', true));
+
+    // `fresh()` on purpose: actingAs() hands the guard the model in memory, and a factory-created one
+    // has no is_admin attribute at all, because false came from the column default rather than from
+    // an insert. A real request resolves the user from the database and always carries the key, and
+    // this is the case where silently dropping it would mean a sidebar row that never disappears.
+    $this->actingAs(User::factory()->create()->fresh())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('auth.user.is_admin', false));
+});
+
 it('lets an admin reach a generation belonging to someone else, which is what the bypass is for', function () {
     $admin = User::factory()->admin()->create();
     $generation = Generation::factory()->for(User::factory()->create(), 'user')->create();

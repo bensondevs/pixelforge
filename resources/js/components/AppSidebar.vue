@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { BookOpen, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { Link, usePage } from '@inertiajs/vue3';
+import {
+    BookOpen,
+    FolderGit2,
+    Images,
+    LayoutGrid,
+    Shield,
+    Sparkles,
+    Wallet,
+} from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -15,7 +24,12 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { report as adminReport } from '@/routes/admin';
+import { index as credits } from '@/routes/credits';
+import { create as generate, index as generations } from '@/routes/generations';
 import type { NavItem } from '@/types';
+
+const page = usePage();
 
 const mainNavItems: NavItem[] = [
     {
@@ -23,7 +37,40 @@ const mainNavItems: NavItem[] = [
         href: dashboard(),
         icon: LayoutGrid,
     },
+    {
+        title: 'Generate',
+        href: generate(),
+        icon: Sparkles,
+    },
+    {
+        title: 'History',
+        href: generations(),
+        icon: Images,
+    },
+    {
+        title: 'Credits',
+        href: credits(),
+        icon: Wallet,
+    },
 ];
+
+/**
+ * The row is appended for an operator rather than drawn for everyone and hidden with CSS. The route
+ * behind it authorizes every request anyway, so this entry is a convenience and nothing more - and a
+ * link that only ever lands a normal user on a 403 is worse than no link.
+ */
+const navItems = computed<NavItem[]>(() =>
+    page.props.auth.user?.is_admin
+        ? [
+              ...mainNavItems,
+              {
+                  title: 'Admin Report',
+                  href: adminReport(),
+                  icon: Shield,
+              },
+          ]
+        : mainNavItems,
+);
 
 const footerNavItems: NavItem[] = [
     {
@@ -54,7 +101,7 @@ const footerNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :items="navItems" />
         </SidebarContent>
 
         <SidebarFooter>
