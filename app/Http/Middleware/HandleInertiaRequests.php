@@ -41,6 +41,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Read once per page instead of by every component that shows a balance, so the header
+            // badge, the generate page's warning and the credits page cannot disagree about what the
+            // user has. Guests get null rather than an empty wallet: the shell renders a sign-in link
+            // in that spot and a zero would read like a real balance that ran out.
+            'credits' => fn (): ?array => $request->user()?->getCreditBalance()->toSharedArray(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
