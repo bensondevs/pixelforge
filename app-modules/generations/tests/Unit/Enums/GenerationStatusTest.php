@@ -32,6 +32,24 @@ it('knows which states still move', function () {
         ->and(GenerationStatus::Failed->isInProgress())->toBeFalse();
 });
 
+it('lists the moving states as cases, not as strings', function () {
+    // The scopes hand these straight to whereIn(), so a list of backing values would be the shape
+    // that silently keeps matching rows only while nobody refactors the column.
+    expect(GenerationStatus::terminalCases())
+        ->toEqual([GenerationStatus::Succeeded, GenerationStatus::Failed])
+        ->and(GenerationStatus::inProgressCases())
+        ->toEqual([GenerationStatus::Submitting, GenerationStatus::Queued, GenerationStatus::Processing]);
+});
+
+it('names every state in exactly one of the two lists', function () {
+    foreach (GenerationStatus::cases() as $status) {
+        expect(in_array($status, GenerationStatus::inProgressCases(), true))
+            ->toBe($status->isInProgress())
+            ->and(in_array($status, GenerationStatus::terminalCases(), true))
+            ->toBe($status->isTerminal());
+    }
+});
+
 it('only bills a generation that actually produced an image', function () {
     foreach (GenerationStatus::cases() as $status) {
         expect($status->isBillable())->toBe($status === GenerationStatus::Succeeded);

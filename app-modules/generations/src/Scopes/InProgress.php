@@ -16,6 +16,10 @@ use PromptEdit\Generations\Models\Generation;
  * coordinate: the sync command polls what is still running, the history page marks
  * those same rows as in flight. Asking the enum is what makes both name one set.
  *
+ * The set is asked for as cases: the query builder unwraps each one to its
+ * value, which is what the status column holds, so this filter never carries a
+ * list of raw strings of its own.
+ *
  * @example Generation::query()->tap(new InProgress)->get()
  */
 final readonly class InProgress
@@ -25,6 +29,6 @@ final readonly class InProgress
      */
     public function __invoke(Builder $query): void
     {
-        $query->whereIn('status', GenerationStatus::inProgressValues());
+        $query->whereIn('status', GenerationStatus::inProgressCases());
     }
 }

@@ -113,36 +113,33 @@ enum GenerationStatus: string
     }
 
     /**
-     * The values whose rows still move, for a query that has to select more than one generation.
+     * The states whose rows still move, for a query that has to select more than one generation.
      *
      * Both lists come from the cases themselves rather than being written out, so adding a state is
      * one edit instead of three - and a scope that quietly stopped matching is the kind of bug a
      * held-without-settling row only reveals in production.
      *
-     * @return list<string>
+     * The cases are handed over untranslated: the query builder unwraps an enum binding to its
+     * value, so a caller filtering a status column never has to map the list into strings first.
+     *
+     * @return list<self>
      */
-    public static function inProgressValues(): array
+    public static function inProgressCases(): array
     {
-        return self::values(static fn (self $status) => $status->isInProgress());
+        return array_values(array_filter(
+            self::cases(),
+            static fn (self $status) => $status->isInProgress(),
+        ));
     }
 
     /**
-     * @return list<string>
+     * @return list<self>
      */
-    public static function terminalValues(): array
+    public static function terminalCases(): array
     {
-        return self::values(static fn (self $status) => $status->isTerminal());
-    }
-
-    /**
-     * @param  callable(self): bool  $filter
-     * @return list<string>
-     */
-    private static function values(callable $filter): array
-    {
-        return array_values(array_map(
-            static fn (self $status) => $status->value,
-            array_filter(self::cases(), $filter),
+        return array_values(array_filter(
+            self::cases(),
+            static fn (self $status) => $status->isTerminal(),
         ));
     }
 

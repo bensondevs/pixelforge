@@ -110,15 +110,18 @@ final class SyncStaleGenerations extends Command
      * `last_synced_at` at all, and `NULL < cutoff` is not true. Ordering by the same coalesced moment
      * means the longest-waiting generation is asked about first when the limit cuts the batch.
      *
+     * Statuses are bound as cases, not as strings: the query builder unwraps each one to its value,
+     * so the derived in-progress list cannot drift from the column's contents out of sight here.
+     *
      * @return Collection<int, Generation>
      */
     private function candidates(CarbonImmutable $cutoff, int $limit): Collection
     {
         return Generation::query()
             ->where(function (Builder $query): void {
-                $query->whereIn('status', GenerationStatus::inProgressValues())
+                $query->whereIn('status', GenerationStatus::inProgressCases())
                     ->orWhere(function (Builder $unsettled): void {
-                        $unsettled->where('status', GenerationStatus::Succeeded->value)
+                        $unsettled->where('status', GenerationStatus::Succeeded)
                             ->whereNull('settled_at');
                     });
             })

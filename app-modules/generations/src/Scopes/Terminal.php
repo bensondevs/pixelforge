@@ -16,6 +16,9 @@ use PromptEdit\Generations\Models\Generation;
  * set rather than listing cases it happens to expect. A hand-written status list is the
  * version of this filter that silently misses the next terminal state.
  *
+ * The lookup is passed as cases, not as the strings behind them: the query
+ * builder unwraps each one to its value, which is what the status column holds.
+ *
  * @example Generation::query()->tap(new Terminal)->get()
  */
 final readonly class Terminal
@@ -25,6 +28,6 @@ final readonly class Terminal
      */
     public function __invoke(Builder $query): void
     {
-        $query->whereIn('status', GenerationStatus::terminalValues());
+        $query->whereIn('status', GenerationStatus::terminalCases());
     }
 }
