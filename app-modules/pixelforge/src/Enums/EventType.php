@@ -46,7 +46,7 @@ enum EventType: string
 
     public static function tryFromProvider(?string $value): ?self
     {
-        return $value === null ? null : self::tryFrom($value);
+        return blank($value) ? null : self::tryFrom($value);
     }
 
     /**

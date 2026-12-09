@@ -62,6 +62,7 @@ class PixelforgeServiceProvider extends ServiceProvider
         $this->app->scoped(GenerationsHttpClient::class);
         $this->app->scoped(PricingHttpClient::class);
         $this->app->scoped(UsageHttpClient::class);
+
         // Not scoped like the clients above: the gateway holds no state of its own, and a
         // test or a later phase that swaps one of the two seams mid-request must not be stuck
         // with the instance the container built before the swap.
@@ -116,7 +117,10 @@ class PixelforgeServiceProvider extends ServiceProvider
         // adds the instance name to the config it hands over, which is what Provider::name() quotes.
         Ai::extend(
             'pixelforge',
-            fn ($app, array $config): PixelforgeProvider => new PixelforgeProvider($config, $app->make(Dispatcher::class)),
+            fn ($app, array $config): PixelforgeProvider => new PixelforgeProvider(
+                config: $config,
+                events: $app->make(Dispatcher::class),
+            ),
         );
     }
 

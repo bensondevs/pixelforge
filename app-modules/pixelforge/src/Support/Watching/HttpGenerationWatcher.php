@@ -16,9 +16,9 @@ use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
  * came in. Everything smarter than that - caching a delivery, refusing to look before a backoff
  * elapses - belongs to whoever binds a different implementation, not to the transport.
  */
-final class HttpGenerationWatcher implements WatchesProviderGeneration
+final readonly class HttpGenerationWatcher implements WatchesProviderGeneration
 {
-    public function __construct(private readonly GenerationsHttpClient $generations) {}
+    public function __construct(private GenerationsHttpClient $generations) {}
 
     public function terminalState(string $providerGenerationId): WatchedGeneration
     {

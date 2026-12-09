@@ -21,9 +21,9 @@ use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
  * `CachedPricingSnapshot` around it, so the network is crossed when the scheduled refresh says so and
  * not when a user asks what a picture would cost.
  */
-final class HttpPricingSnapshot implements ProvidesPricingSnapshot
+final readonly class HttpPricingSnapshot implements ProvidesPricingSnapshot
 {
-    public function __construct(private readonly PricingHttpClient $pricing) {}
+    public function __construct(private PricingHttpClient $pricing) {}
 
     /**
      * @throws \PromptEdit\Pixelforge\Exceptions\ProviderException when the endpoint cannot be read
