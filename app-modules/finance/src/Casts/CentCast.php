@@ -7,6 +7,7 @@ namespace PromptEdit\Finance\Casts;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
+use PromptEdit\Finance\Support\CreditFormatter;
 
 /**
  * Whole cents are what a user's credit balance moves in, so credit columns stay
@@ -48,16 +49,12 @@ final class CentCast implements CastsAttributes
     }
 
     /**
-     * Renders cents as a USD string without leaving integer arithmetic, e.g.
-     * 4673 => "46.73". Null and zero both read as "0.00" so the UI never prints
-     * a currency sign in front of nothing.
+     * Renders cents as a USD amount without a currency sign, e.g. 4673 =>
+     * "46.73". Delegates to CreditFormatter so the cast and the ledger can
+     * never drift apart in how they print the same number.
      */
     public static function formatCredits(?int $cents): string
     {
-        $cents ??= 0;
-        $sign = $cents < 0 ? '-' : '';
-        $absolute = abs($cents);
-
-        return $sign.number_format(intdiv($absolute, 100)).'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+        return CreditFormatter::amount($cents);
     }
 }

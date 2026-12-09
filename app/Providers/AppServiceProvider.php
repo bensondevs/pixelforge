@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Bavix\Wallet\WalletConfigure;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,11 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configureDefaults(): void
     {
+        // The finance module ships the wallet schema (decimal(64,0) balances
+        // instead of the package's decimal(11,2)), so the package's own
+        // migrations must not run.
+        WalletConfigure::ignoreMigrations();
+
         Date::use(CarbonImmutable::class);
 
         DB::prohibitDestructiveCommands(

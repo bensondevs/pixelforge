@@ -36,6 +36,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Low Balance Threshold
+    |--------------------------------------------------------------------------
+    |
+    | Below this many cents the UI starts nudging the user towards the credits
+    | page, because one high-quality generation is roughly this expensive.
+    |
+    */
+
+    'low_balance_cents' => (int) env('CREDIT_LOW_BALANCE_THRESHOLD', 200),
+
+    /*
+    |--------------------------------------------------------------------------
     | Preset Purchase Amounts
     |--------------------------------------------------------------------------
     */
