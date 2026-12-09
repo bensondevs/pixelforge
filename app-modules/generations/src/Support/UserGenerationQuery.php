@@ -53,6 +53,9 @@ final readonly class UserGenerationQuery
     {
         return Generation::query()
             ->whereBelongsTo($user, 'user')
-            ->when(filled($statuses), static fn (Builder $query): Builder => $query->whereIn('status', $statuses));
+            ->when(
+                filled($statuses),
+                static fn (Builder $query): Builder => $query->whereIn('status', $statuses),
+            );
     }
 }

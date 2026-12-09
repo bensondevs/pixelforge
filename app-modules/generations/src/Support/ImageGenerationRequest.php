@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Generations\Support;
 
+use Laravel\Ai\Exceptions\FailoverableException;
 use Laravel\Ai\Image;
 use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Generations\Models\Generation;
@@ -42,6 +43,8 @@ final class ImageGenerationRequest
      * own idempotency key, which turns a retried submission into a replay rather than a second
      * charge, and its uuid, which is how a webhook or a poll finds the row when no response object
      * survives to point at it.
+     *
+     * @throws FailoverableException
      */
     public function send(Generation $generation): ImageResponse
     {
@@ -57,7 +60,10 @@ final class ImageGenerationRequest
                     'user_id' => (string) $generation->user_id,
                 ],
             ])
-            ->generate($generation->provider, $generation->model);
+            ->generate(
+                provider: $generation->provider,
+                model: $generation->model,
+            );
     }
 
     /**

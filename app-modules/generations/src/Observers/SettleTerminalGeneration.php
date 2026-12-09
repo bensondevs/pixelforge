@@ -21,9 +21,9 @@ use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as Pixelfor
  * the move costs are all decided further down, because a seam that could disagree with the action behind
  * it would be a second source of truth about money.
  */
-final class SettleTerminalGeneration implements ObservesTerminalGeneration
+final readonly class SettleTerminalGeneration implements ObservesTerminalGeneration
 {
-    public function __construct(private readonly GenerationStateRecorder $recorder) {}
+    public function __construct(private GenerationStateRecorder $recorder) {}
 
     public function observe(PixelforgeGeneration $generation): void
     {

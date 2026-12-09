@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Generations\Support;
 
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Generations\Actions\ApplyGenerationState;
 use PromptEdit\Generations\Models\Generation;
@@ -23,11 +24,11 @@ use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
  * read - and Pixelforge echoes the metadata back on every payload, which is what makes the first
  * lookup work even when the submit response was lost.
  */
-final class GenerationStateRecorder
+final readonly class GenerationStateRecorder
 {
     public function __construct(
-        private readonly GenerationsHttpClient $generations,
-        private readonly ApplyGenerationState $apply,
+        private GenerationsHttpClient $generations,
+        private ApplyGenerationState $apply,
     ) {}
 
     /**
@@ -46,7 +47,9 @@ final class GenerationStateRecorder
             return false;
         }
 
-        return $this->fromAccepted(PixelforgeGeneration::fromResponse($payload));
+        $state = PixelforgeGeneration::fromResponse($payload);
+
+        return $this->fromAccepted($state);
     }
 
     /**
@@ -56,11 +59,14 @@ final class GenerationStateRecorder
     {
         $generation = $this->resolve($state);
 
-        if ($generation === null) {
+        if (! $generation instanceof Generation) {
             return false;
         }
 
-        return ($this->apply)($generation, $state);
+        return ($this->apply)(
+            generation: $generation,
+            state: $state,
+        );
     }
 
     /**
@@ -71,21 +77,22 @@ final class GenerationStateRecorder
      */
     public function fromRow(string $providerGenerationId): bool
     {
-        return $this->fromAccepted($this->generations->retrieve($providerGenerationId));
+        $state = $this->generations->retrieve($providerGenerationId);
+
+        return $this->fromAccepted($state);
     }
 
     private function resolve(PixelforgeGeneration $state): ?Generation
     {
-        $uuid = $state->metadata['app_generation_uuid'] ?? null;
-
-        if (is_string($uuid) && filled($uuid)) {
-            $byUuid = Generation::query()->where('uuid', $uuid)->first();
-
-            if ($byUuid !== null) {
-                return $byUuid;
-            }
-        }
-
-        return Generation::query()->where('provider_generation_id', $state->id)->first();
+        return Generation::query()
+            ->when(
+                filled($uuid = $state->metadata['app_generation_uuid'] ?? null),
+                fn (Builder $query) => $query
+                    ->where('uuid', $uuid)
+                    ->orWhere('provider_generation_id', $state->id),
+                fn (Builder $query) => $query
+                    ->where('provider_generation_id', $state->id),
+            )
+            ->first();
     }
 }
