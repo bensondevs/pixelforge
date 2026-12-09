@@ -51,14 +51,13 @@ final readonly class Meta
 
         // A row that never carried the key and a row that carries it as null are the
         // same answer here, and json_extract reports both as null.
-        if ($this->value === null) {
+        if (blank($this->value)) {
             $query->whereNull($column);
 
             return;
         }
 
-        $types = self::typesOf($query->getModel());
-        $type = $types[$key] ?? null;
+        $type = self::typesOf($query->getModel())[$key] ?? null;
         $values = self::valuesOf($this->value);
 
         if (count($values) === 1) {
@@ -135,9 +134,11 @@ final readonly class Meta
                 continue;
             }
 
-            $name = $type->isBuiltin() ? $type->getName() : self::backingType($type->getName());
+            $name = $type->isBuiltin()
+                ? $type->getName()
+                : self::backingType($type->getName());
 
-            if ($name !== null) {
+            if (filled($name)) {
                 $types[Str::snake($property->getName())] = $name;
             }
         }
