@@ -17,7 +17,6 @@ use PromptEdit\Finance\Actions\Wallet\TopUpCredits;
 use PromptEdit\Finance\DataTransferObjects\CreditLedgerEntry;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
-use PromptEdit\Finance\Support\Wallet\CreditLedger;
 use Tests\TestCase;
 
 /**
@@ -55,7 +54,7 @@ class CreditLedgerTest extends TestCase
         return array_reverse(
             array_map(
                 static fn (CreditLedgerEntry $entry): array => [$entry->type?->value, $entry->amountCents],
-                app(CreditLedger::class)->entries($user),
+                $user->getCreditLedger()->entries(),
             ),
         );
     }
@@ -167,6 +166,11 @@ class CreditLedgerTest extends TestCase
             ['hold_release', 47],
             ['capture', -39],
         ], $this->ledger($user));
+        $this->assertSame(
+            39,
+            $user->getCreditLedger()->capturedCents(),
+            'The spend summary shows what the generations actually cost, not what was parked in holds.',
+        );
     }
 
     #[Test]
@@ -260,7 +264,7 @@ class CreditLedgerTest extends TestCase
 
         app(HoldCredits::class)($user, 47, 'gen-1:hold', generationId: 7);
 
-        $entry = app(CreditLedger::class)->entries($user)[0];
+        $entry = $user->getCreditLedger()->entries()[0];
 
         $this->assertSame('Hold', $entry->label);
         $this->assertSame('-$0.47', $entry->formattedAmount);

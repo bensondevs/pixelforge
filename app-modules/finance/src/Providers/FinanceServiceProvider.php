@@ -11,7 +11,6 @@ use PromptEdit\Finance\Support\ConfigPricingSnapshot;
 use PromptEdit\Finance\Support\CreditBalance;
 use PromptEdit\Finance\Support\PriceEstimator;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
-use PromptEdit\Finance\Support\Wallet\CreditLedger;
 use PromptEdit\Finance\Support\Wallet\WalletTransactionIdempotency;
 
 class FinanceServiceProvider extends ServiceProvider
@@ -41,7 +40,6 @@ class FinanceServiceProvider extends ServiceProvider
     {
         $this->app->scoped(WalletTransactionIdempotency::class);
         $this->app->scoped(CreditBalanceWallet::class);
-        $this->app->scoped(CreditLedger::class);
         $this->app->scoped(CreditBalance::class);
     }
 

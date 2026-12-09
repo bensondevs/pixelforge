@@ -7,7 +7,6 @@ namespace PromptEdit\Finance\Support;
 use App\Models\User;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
 use PromptEdit\Finance\Support\Wallet\CreditBalanceWallet;
-use PromptEdit\Finance\Support\Wallet\CreditLedger;
 
 /**
  * One user's credits, read.
@@ -25,8 +24,17 @@ final readonly class UserCreditBalance
     public function __construct(
         private User $user,
         private CreditBalanceWallet $creditBalanceWallet,
-        private CreditLedger $creditLedger,
+        private UserCreditLedger $creditLedger,
     ) {}
+
+    public static function for(User $user): self
+    {
+        return new self(
+            user: $user,
+            creditBalanceWallet: app(CreditBalanceWallet::class),
+            creditLedger: UserCreditLedger::for($user),
+        );
+    }
 
     /**
      * Cents the user may spend right now.
@@ -41,7 +49,7 @@ final readonly class UserCreditBalance
      */
     public function reserved(): int
     {
-        return $this->creditLedger->reservedCents($this->user);
+        return $this->creditLedger->reservedCents();
     }
 
     public function formatted(): string

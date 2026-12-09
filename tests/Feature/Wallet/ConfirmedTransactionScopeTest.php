@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PromptEdit\Finance\Actions\Wallet\TopUpCredits;
 use PromptEdit\Finance\DataTransferObjects\CreditLedgerEntry;
 use PromptEdit\Finance\Enums\CreditTransactionType;
-use PromptEdit\Finance\Support\Wallet\CreditLedger;
 use PromptEdit\Finance\Support\Wallet\CreditTransactionMeta;
 use Tests\TestCase;
 
@@ -47,7 +46,7 @@ class ConfirmedTransactionScopeTest extends TestCase
     public function the_scope_drops_unconfirmed_rows_but_leaves_them_stored(): void
     {
         $user = $this->user();
-        $ledger = app(CreditLedger::class);
+        $ledger = $user->getCreditLedger();
 
         $this->creditsWallet($user)->withdraw(
             400,
@@ -55,15 +54,15 @@ class ConfirmedTransactionScopeTest extends TestCase
             false,
         );
 
-        $this->assertSame(2, $ledger->query($user)->count());
-        $this->assertSame(1, $ledger->query($user)->tap(new Confirmed)->count());
+        $this->assertSame(2, $ledger->query()->count());
+        $this->assertSame(1, $ledger->query()->tap(new Confirmed)->count());
     }
 
     #[Test]
     public function an_unconfirmed_hold_never_shows_up_as_reserved_credit(): void
     {
         $user = $this->user();
-        $ledger = app(CreditLedger::class);
+        $ledger = $user->getCreditLedger();
 
         $this->creditsWallet($user)->withdraw(
             400,
@@ -71,13 +70,13 @@ class ConfirmedTransactionScopeTest extends TestCase
             false,
         );
 
-        $entries = $ledger->entries($user);
+        $entries = $ledger->entries();
 
         $this->assertSame(
             ['top_up'],
             array_map(static fn (CreditLedgerEntry $entry): ?string => $entry->type?->value, $entries),
             'An unconfirmed movement has not happened yet, so it belongs on no page.',
         );
-        $this->assertSame(0, $ledger->reservedCents($user));
+        $this->assertSame(0, $ledger->reservedCents());
     }
 }

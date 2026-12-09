@@ -6,6 +6,7 @@ namespace PromptEdit\Finance\Concerns;
 
 use PromptEdit\Finance\Support\CreditBalance;
 use PromptEdit\Finance\Support\UserCreditBalance;
+use PromptEdit\Finance\Support\UserCreditLedger;
 
 /**
  * Lets a user answer questions about their own credits.
@@ -20,5 +21,10 @@ trait HasCreditBalance
     public function getCreditBalance(): UserCreditBalance
     {
         return app(CreditBalance::class)->for($this);
+    }
+
+    public function getCreditLedger(): UserCreditLedger
+    {
+        return UserCreditLedger::for($this);
     }
 }
