@@ -21,7 +21,7 @@ final readonly class ProvisionCreditWallet
 {
     public function __invoke(User $user): Wallet
     {
-        $slug = CreditWalletSlug::Credits->value;
+        $slug = CreditWalletSlug::Credits->getKey();
 
         $existing = $user->getWallet($slug);
 
@@ -33,12 +33,7 @@ final readonly class ProvisionCreditWallet
             return $user->createWallet([
                 'name' => 'Credits',
                 'slug' => $slug,
-                // decimal_places stays at the package default of 2: a credit is a
-                // cent, so the wallet works in whole minor units.
-                'meta' => [
-                    'currency' => 'USD',
-                    'unit' => 'cents',
-                ],
+                'meta' => ['currency' => 'USD', 'unit' => 'cents'],
             ]);
         } catch (UniqueConstraintViolationException) {
             // Another process won the race; theirs is the row that counts.
