@@ -78,33 +78,100 @@ final readonly class GenerationPresenter
     }
 
     /**
+     * The one picture this row can actually deliver, in the shape the page renders without thinking.
+     *
+     * Every arm is a situation the row can be in, and the method it picks says what the page gets and
+     * why. The order is the whole logic: our own copy wins whenever we have one, because the provider's
+     * link is the part that rots; a row with neither has simply nothing to show.
+     *
      * @return array{url: string|null, stored: bool, expired: bool}
      */
     private function image(): array
     {
         return match (true) {
-            filled($this->generation->image_path) => [
-                'url' => Storage::disk($this->generation->image_disk ?? config('filesystems.default'))
-                    ->url($this->generation->image_path),
-                'stored' => true,
-                'expired' => false,
-            ],
-            blank($this->generation->image_url) => [
-                'url' => null,
-                'stored' => false,
-                'expired' => false,
-            ],
-            $this->generation->image_url_expires_at?->isPast() => [
-                'url' => null,
-                'stored' => false,
-                'expired' => true,
-            ],
-            default => [
-                'url' => $this->generation->image_url,
-                'stored' => false,
-                'expired' => false,
-            ],
+            $this->hasStoredCopy() => $this->imageFromStoredCopy(),
+            $this->hasNoProviderLink() => $this->imageWithNothingToRender(),
+            $this->providerLinkExpired() => $this->imageFromDeadProviderLink(),
+            default => $this->imageFromLiveProviderLink(),
         };
+    }
+
+    /**
+     * Whether the store job got the picture onto a disk we control.
+     *
+     * A path is the only evidence that counts: it is written when the copy lands, and it outlives every
+     * url the provider ever handed back.
+     */
+    private function hasStoredCopy(): bool
+    {
+        return filled($this->generation->image_path);
+    }
+
+    /**
+     * @return array{url: string|null, stored: bool, expired: bool}
+     */
+    private function imageFromStoredCopy(): array
+    {
+        return [
+            'url' => Storage::disk($this->generation->image_disk ?? config('filesystems.default'))
+                ->url($this->generation->image_path),
+            'stored' => true,
+            'expired' => false,
+        ];
+    }
+
+    /**
+     * Whether there was ever a link to fall back on - the case for a row still queued, running or
+     * refused before it made an image, where the absence of a picture is the truth rather than a bug.
+     */
+    private function hasNoProviderLink(): bool
+    {
+        return blank($this->generation->image_url);
+    }
+
+    /**
+     * @return array{url: string|null, stored: bool, expired: bool}
+     */
+    private function imageWithNothingToRender(): array
+    {
+        return [
+            'url' => null,
+            'stored' => false,
+            'expired' => false,
+        ];
+    }
+
+    /**
+     * Whether the provider's link has passed its own expiry - the narrow failure where the store job
+     * never ran and a day has gone by, so the url is still in the row but no longer resolves.
+     */
+    private function providerLinkExpired(): bool
+    {
+        return $this->generation->image_url_expires_at?->isPast() ?? false;
+    }
+
+    /**
+     * @return array{url: string|null, stored: bool, expired: bool}
+     */
+    private function imageFromDeadProviderLink(): array
+    {
+        return [
+            'url' => null,
+            'stored' => false,
+            'expired' => true,
+        ];
+    }
+
+    /**
+     * @return array{url: string|null, stored: bool, expired: bool}
+     */
+    private function imageFromLiveProviderLink(): array
+    {
+        return [
+            'url' => $this->generation->image_url,
+            'stored' => false,
+            'expired' => false,
+        ];
     }
 
     /**
