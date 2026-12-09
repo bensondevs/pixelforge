@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Exceptions\Validation;
 
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use PromptEdit\Pixelforge\Exceptions\ProviderException;
 use Throwable;
 
@@ -28,7 +28,7 @@ class ValidationFailed extends ProviderException
         string $message,
         int $code = 0,
         ?Throwable $previous = null,
-        ?PixelforgeErrorCode $errorCode = null,
+        ?ErrorCode $errorCode = null,
         ?string $providerMessage = null,
         private readonly ?string $param = null,
         private readonly array $errors = [],

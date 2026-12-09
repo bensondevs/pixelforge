@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Exceptions\Generation;
 
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
@@ -24,7 +24,7 @@ final class GenerationFailed extends ProviderException
 {
     private function __construct(
         string $message,
-        ?PixelforgeErrorCode $errorCode,
+        ?ErrorCode $errorCode,
         ?string $providerMessage,
         private readonly string $providerGenerationId,
     ) {

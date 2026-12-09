@@ -9,7 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use PromptEdit\Pixelforge\Exceptions\Generation\ContentBlocked;
 use PromptEdit\Pixelforge\Exceptions\Generation\IdempotencyReused;
 use PromptEdit\Pixelforge\Exceptions\Generation\NotFound;
@@ -53,7 +53,7 @@ final class ErrorParser
         $response = $e->response;
         $status = $response->status();
         $error = self::errorOf($response);
-        $code = PixelforgeErrorCode::tryFromProvider(
+        $code = ErrorCode::tryFromProvider(
             isset($error['code']) && is_string($error['code']) ? $error['code'] : null
         );
         $providerMessage = isset($error['message']) && is_string($error['message']) ? $error['message'] : null;
@@ -61,25 +61,25 @@ final class ErrorParser
         return match ($code) {
             // Thrown as-is: the SDK's own key error is already a RequestException, already carries
             // the response, and is already the one thing its failover logic refuses to retry.
-            PixelforgeErrorCode::InvalidApiKey => new InvalidApiKeyException($providerName, $response),
-            PixelforgeErrorCode::ValidationFailed => self::validation(
+            ErrorCode::InvalidApiKey => new InvalidApiKeyException($providerName, $response),
+            ErrorCode::ValidationFailed => self::validation(
                 ValidationFailed::class, $code, $status, $providerMessage, $error, $e
             ),
-            PixelforgeErrorCode::DateRangeTooLong => self::validation(
+            ErrorCode::DateRangeTooLong => self::validation(
                 DateRangeTooLong::class, $code, $status, $providerMessage, $error, $e
             ),
-            PixelforgeErrorCode::ContentPolicyViolation => self::domain(
+            ErrorCode::ContentPolicyViolation => self::domain(
                 ContentBlocked::class, $code, $status, $providerMessage, $e
             ),
-            PixelforgeErrorCode::NotFound => self::domain(
+            ErrorCode::NotFound => self::domain(
                 NotFound::class, $code, $status, $providerMessage, $e
             ),
-            PixelforgeErrorCode::IdempotencyKeyReused => self::domain(
+            ErrorCode::IdempotencyKeyReused => self::domain(
                 IdempotencyReused::class, $code, $status, $providerMessage, $e
             ),
-            PixelforgeErrorCode::RateLimitExceeded,
-            PixelforgeErrorCode::ConcurrencyLimitExceeded,
-            PixelforgeErrorCode::DailyLimitExceeded => new RateLimited(
+            ErrorCode::RateLimitExceeded,
+            ErrorCode::ConcurrencyLimitExceeded,
+            ErrorCode::DailyLimitExceeded => new RateLimited(
                 self::describe($code, $providerMessage),
                 $status,
                 $e,
@@ -87,7 +87,7 @@ final class ErrorParser
                 $providerMessage,
                 self::retryAfter($response, $code),
             ),
-            PixelforgeErrorCode::Overloaded => new Overloaded(
+            ErrorCode::Overloaded => new Overloaded(
                 self::describe($code, $providerMessage),
                 $status,
                 $e,
@@ -97,8 +97,8 @@ final class ErrorParser
             ),
             // The two in-object codes have no HTTP meaning on their own, and an unknown code has no
             // mapping at all: both land in the bucket that says "look at the body".
-            PixelforgeErrorCode::GenerationFailed,
-            PixelforgeErrorCode::InternalError,
+            ErrorCode::GenerationFailed,
+            ErrorCode::InternalError,
             null => new RequestFailed(
                 self::unexpected($status, $providerMessage),
                 $status,
@@ -115,7 +115,7 @@ final class ErrorParser
      */
     private static function domain(
         string $class,
-        PixelforgeErrorCode $code,
+        ErrorCode $code,
         int $status,
         ?string $providerMessage,
         RequestException $e,
@@ -129,7 +129,7 @@ final class ErrorParser
      */
     private static function validation(
         string $class,
-        PixelforgeErrorCode $code,
+        ErrorCode $code,
         int $status,
         ?string $providerMessage,
         array $error,
@@ -180,14 +180,14 @@ final class ErrorParser
      * An HTTP-date `Retry-After` is not parseable into a wait without a clock comparison the queue
      * would have to redo anyway, so it falls through to the default the code documents.
      */
-    private static function retryAfter(Response $response, PixelforgeErrorCode $code): ?int
+    private static function retryAfter(Response $response, ErrorCode $code): ?int
     {
         $header = $response->header('Retry-After');
 
         return ctype_digit($header) ? (int) $header : $code->defaultRetryAfterSeconds();
     }
 
-    private static function describe(PixelforgeErrorCode $code, ?string $providerMessage): string
+    private static function describe(ErrorCode $code, ?string $providerMessage): string
     {
         $message = $providerMessage ?? $code->label();
 

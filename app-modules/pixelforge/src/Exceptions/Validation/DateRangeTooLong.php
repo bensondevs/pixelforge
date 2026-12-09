@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Exceptions\Validation;
 
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 
 /**
  * The requested window is wider than GET /v1/usage can answer.
@@ -23,7 +23,7 @@ class DateRangeTooLong extends ValidationFailed
         return new self(
             message: "A Pixelforge usage range has to cover between 1 and {$limit} UTC days; {$days} were asked for.",
             code: 422,
-            errorCode: PixelforgeErrorCode::DateRangeTooLong,
+            errorCode: ErrorCode::DateRangeTooLong,
             param: 'start_date',
         );
     }

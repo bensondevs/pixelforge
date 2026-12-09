@@ -9,10 +9,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 use PromptEdit\Pixelforge\Gateway\Http\UsageHttpClient;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;
@@ -69,7 +69,7 @@ it('refuses a window wider than the documented 92 days before sending anything',
 
     Http::assertNothingSent();
 
-    expect(PixelforgeOutbound::count())->toBe(0);
+    expect(Outbound::count())->toBe(0);
 });
 
 it('accepts a window that is exactly as wide as the documented limit', function () {
@@ -110,9 +110,9 @@ it('records the call as usage', function () {
         CarbonImmutable::parse('2026-11-02 00:00:00+00:00'),
     );
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
-    expect($row->kind)->toBe(PixelforgeOutboundKind::Usage)
+    expect($row->kind)->toBe(OutboundKind::Usage)
         ->and($row->provider_generation_id)->toBeNull()
         ->and($row->url)->toBe('https://pixelforge.test/v1/usage?start_date=2026-11-01&end_date=2026-11-02');
 });

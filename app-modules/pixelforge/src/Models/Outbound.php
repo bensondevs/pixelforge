@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 
 /**
  * One recorded call to the Pixelforge API.
@@ -17,7 +17,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
  * this table can be kept, dumped and browsed without a second thought about credentials.
  *
  * @property int $id
- * @property PixelforgeOutboundKind $kind
+ * @property OutboundKind $kind
  * @property string $method
  * @property string $url
  * @property array<string, mixed>|null $request_headers
@@ -42,14 +42,14 @@ use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
     'exception',
     'provider_generation_id',
 ])]
-class PixelforgeOutbound extends Model
+class Outbound extends Model
 {
     protected $table = 'pixelforge_outbounds';
 
     protected function casts(): array
     {
         return [
-            'kind' => PixelforgeOutboundKind::class,
+            'kind' => OutboundKind::class,
             'request_headers' => 'array',
             'request_body' => 'array',
             'response_headers' => 'array',

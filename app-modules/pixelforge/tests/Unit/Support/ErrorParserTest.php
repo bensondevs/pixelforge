@@ -11,7 +11,7 @@ use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use PromptEdit\Pixelforge\Exceptions\Generation\ContentBlocked;
 use PromptEdit\Pixelforge\Exceptions\Generation\IdempotencyReused;
 use PromptEdit\Pixelforge\Exceptions\Generation\NotFound;
@@ -107,7 +107,7 @@ it('keeps the documented status as the exception code', function (string $body, 
 
 it('carries the code and the human message on the exceptions the module owns', function (
     string $body,
-    PixelforgeErrorCode $code,
+    ErrorCode $code,
 ) {
     $thrown = mapped($body, $code->httpStatus() ?? 400);
 
@@ -117,11 +117,11 @@ it('carries the code and the human message on the exceptions the module owns', f
         ->and($thrown->errorCode())->toBe($code)
         ->and($thrown->providerMessage())->toBe('Pixelforge said no [' . $code->value . '].');
 })->with([
-    'validation failed' => [errorBody('validation_failed', 'invalid_request_error'), PixelforgeErrorCode::ValidationFailed],
-    'date range too long' => [errorBody('date_range_too_long', 'invalid_request_error'), PixelforgeErrorCode::DateRangeTooLong],
-    'content policy' => [errorBody('content_policy_violation', 'invalid_request_error'), PixelforgeErrorCode::ContentPolicyViolation],
-    'not found' => [errorBody('not_found', 'invalid_request_error'), PixelforgeErrorCode::NotFound],
-    'idempotency reused' => [errorBody('idempotency_key_reused', 'invalid_request_error'), PixelforgeErrorCode::IdempotencyKeyReused],
+    'validation failed' => [errorBody('validation_failed', 'invalid_request_error'), ErrorCode::ValidationFailed],
+    'date range too long' => [errorBody('date_range_too_long', 'invalid_request_error'), ErrorCode::DateRangeTooLong],
+    'content policy' => [errorBody('content_policy_violation', 'invalid_request_error'), ErrorCode::ContentPolicyViolation],
+    'not found' => [errorBody('not_found', 'invalid_request_error'), ErrorCode::NotFound],
+    'idempotency reused' => [errorBody('idempotency_key_reused', 'invalid_request_error'), ErrorCode::IdempotencyKeyReused],
 ]);
 
 it('tells a retrying caller how long to wait', function (
@@ -129,7 +129,7 @@ it('tells a retrying caller how long to wait', function (
     int $status,
     array $headers,
     ?int $seconds,
-    PixelforgeErrorCode $code,
+    ErrorCode $code,
 ) {
     $thrown = mapped($body, $status, $headers);
 
@@ -137,12 +137,12 @@ it('tells a retrying caller how long to wait', function (
         ->and($thrown->retryAfterSeconds())->toBe($seconds)
         ->and($thrown->errorCode())->toBe($code);
 })->with([
-    'the header wins' => [PixelforgeFixture::raw('error_rate_limited'), 429, ['Retry-After' => '7'], 7, PixelforgeErrorCode::RateLimitExceeded],
-    'no header, no documented number' => [PixelforgeFixture::raw('error_rate_limited'), 429, [], null, PixelforgeErrorCode::RateLimitExceeded],
-    'concurrency defaults to five' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, [], 5, PixelforgeErrorCode::ConcurrencyLimitExceeded],
-    'daily limit honors its own header' => [errorBody('daily_limit_exceeded', 'rate_limit_error'), 429, ['Retry-After' => '3600'], 3600, PixelforgeErrorCode::DailyLimitExceeded],
-    'overloaded defaults to two' => [PixelforgeFixture::raw('error_overloaded'), 503, [], 2, PixelforgeErrorCode::Overloaded],
-    'an http date is not a number of seconds' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, ['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT'], 5, PixelforgeErrorCode::ConcurrencyLimitExceeded],
+    'the header wins' => [PixelforgeFixture::raw('error_rate_limited'), 429, ['Retry-After' => '7'], 7, ErrorCode::RateLimitExceeded],
+    'no header, no documented number' => [PixelforgeFixture::raw('error_rate_limited'), 429, [], null, ErrorCode::RateLimitExceeded],
+    'concurrency defaults to five' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, [], 5, ErrorCode::ConcurrencyLimitExceeded],
+    'daily limit honors its own header' => [errorBody('daily_limit_exceeded', 'rate_limit_error'), 429, ['Retry-After' => '3600'], 3600, ErrorCode::DailyLimitExceeded],
+    'overloaded defaults to two' => [PixelforgeFixture::raw('error_overloaded'), 503, [], 2, ErrorCode::Overloaded],
+    'an http date is not a number of seconds' => [errorBody('concurrency_limit_exceeded', 'rate_limit_error'), 429, ['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT'], 5, ErrorCode::ConcurrencyLimitExceeded],
 ]);
 
 it('surfaces the failing parameter and its field errors', function () {
@@ -174,7 +174,7 @@ it('reads a provider date-range rejection as the same failure the local guard ra
     $thrown = mapped(errorBody('date_range_too_long', 'invalid_request_error'), 422);
 
     expect($thrown)->toBeInstanceOf(ValidationFailed::class)
-        ->and($thrown->errorCode())->toBe(PixelforgeErrorCode::DateRangeTooLong);
+        ->and($thrown->errorCode())->toBe(ErrorCode::DateRangeTooLong);
 });
 
 it('keeps a request it cannot parse with the status and a snippet of the body', function () {

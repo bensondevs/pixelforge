@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Gateway\Http;
 
 use PromptEdit\Pixelforge\DataTransferObjects\Pricing\PriceTable;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 
 /**
  * GET /v1/pricing.
@@ -25,7 +25,7 @@ final class PricingHttpClient extends AbstractHttpClient
     public function current(): PriceTable
     {
         $response = $this->send(
-            kind: PixelforgeOutboundKind::Pricing,
+            kind: OutboundKind::Pricing,
             method: 'GET',
             uri: 'pricing',
         );

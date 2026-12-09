@@ -15,7 +15,7 @@ use Laravel\Ai\Exceptions\ProviderConnectionException;
 use PromptEdit\Pixelforge\Exceptions\Transport\RateLimited;
 use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use RuntimeException;
@@ -54,7 +54,7 @@ it('raises a rate limit the queue can back off from and logs the raw failure', f
             ->and($exception->retryAfterSeconds())->toBe(7);
     }
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
     expect($row->response_status)->toBe(429)
         ->and($row->exception)->toStartWith(RequestException::class)
@@ -113,7 +113,7 @@ it('turns an unreachable provider into a failoverable connection error', functio
             ->and($exception->getPrevious())->toBeInstanceOf(ConnectionException::class);
     }
 
-    expect(PixelforgeOutbound::sole()->exception)->toStartWith(ConnectionException::class);
+    expect(Outbound::sole()->exception)->toStartWith(ConnectionException::class);
 });
 
 it('leaves a bug alone instead of blaming it on the provider', function () {
@@ -129,5 +129,5 @@ it('leaves a bug alone instead of blaming it on the provider', function () {
             ->and($exception)->not->toBeInstanceOf(FailoverableException::class);
     }
 
-    expect(PixelforgeOutbound::sole()->exception)->toStartWith(RuntimeException::class);
+    expect(Outbound::sole()->exception)->toStartWith(RuntimeException::class);
 });

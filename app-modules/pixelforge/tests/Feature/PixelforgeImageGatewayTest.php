@@ -16,13 +16,13 @@ use Laravel\Ai\Responses\ImageResponse;
 use PromptEdit\Pixelforge\Contracts\ObservesTerminalGeneration;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Exceptions\Generation\GenerationFailed;
 use PromptEdit\Pixelforge\Exceptions\Generation\TimedOutWaitingForGeneration;
 use PromptEdit\Pixelforge\Exceptions\Validation\ValidationFailed;
 use PromptEdit\Pixelforge\Gateway\PixelforgeImageGateway;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;
@@ -131,8 +131,8 @@ it('submits, waits for the terminal state and returns an sdk image response', fu
     // the image while the signed url was still alive.
     Sleep::assertSleptTimes(1);
 
-    expect(PixelforgeOutbound::pluck('kind')
-        ->map(fn (PixelforgeOutboundKind $kind): string => $kind->value)
+    expect(Outbound::pluck('kind')
+        ->map(fn (OutboundKind $kind): string => $kind->value)
         ->all()
     )->toBe([
         'generation_create',
@@ -225,7 +225,7 @@ it('raises a generation the provider accepted and then lost', function () {
 
         $this->fail('a failed generation has to reach the caller as a failure');
     } catch (GenerationFailed $exception) {
-        expect($exception->errorCode())->toBe(PixelforgeErrorCode::InternalError)
+        expect($exception->errorCode())->toBe(ErrorCode::InternalError)
             ->and($exception->providerMessage())->toStartWith('Something went wrong on our side')
             ->and($exception->providerGenerationId())->toBe('gen_01JC2ZBF5T8V0M3H7X5T9R2B1L');
     }

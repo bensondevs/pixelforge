@@ -7,7 +7,7 @@ namespace PromptEdit\Pixelforge\DataTransferObjects\Webhooks;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
-use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
+use PromptEdit\Pixelforge\Enums\EventType;
 
 /**
  * One webhook delivery, read once so the ingest path never touches raw arrays.
@@ -26,7 +26,7 @@ final readonly class Event
 {
     private function __construct(
         public string $id,
-        public ?PixelforgeEventType $type,
+        public ?EventType $type,
         public ?CarbonImmutable $createdAt,
         public ?Generation $generation,
     ) {}
@@ -42,13 +42,13 @@ final readonly class Event
             throw new InvalidArgumentException('A Pixelforge event payload is missing its id.');
         }
 
-        $bodyType = PixelforgeEventType::tryFromProvider(
+        $bodyType = EventType::tryFromProvider(
             is_string($payload['type'] ?? null) ? $payload['type'] : null,
         );
 
         return new self(
             id: $id,
-            type: PixelforgeEventType::tryFromProvider($typeHeader) ?? $bodyType,
+            type: EventType::tryFromProvider($typeHeader) ?? $bodyType,
             createdAt: self::timestamp($payload['created_at'] ?? null),
             generation: self::generation($payload),
         );
@@ -56,7 +56,7 @@ final readonly class Event
 
     public function isPing(): bool
     {
-        return $this->type?->is(PixelforgeEventType::Ping) ?? false;
+        return $this->type?->is(EventType::Ping) ?? false;
     }
 
     /**

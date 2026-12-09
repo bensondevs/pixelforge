@@ -9,11 +9,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\GenerationStatus;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured;
 use PromptEdit\Pixelforge\Gateway\Http\GenerationsHttpClient;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -95,7 +95,7 @@ it('hands back the generation the provider queued', function () {
 
     expect($generation)->toBeInstanceOf(Generation::class)
         ->and($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
-        ->and($generation->status)->toBe(PixelforgeGenerationStatus::Queued)
+        ->and($generation->status)->toBe(GenerationStatus::Queued)
         ->and($generation->isTerminal())->toBeFalse();
 });
 
@@ -112,9 +112,9 @@ it('retrieves one generation by its provider id', function () {
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && $request->url() === 'https://pixelforge.test/v1/generations/gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K');
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
-    expect($row->kind)->toBe(PixelforgeOutboundKind::GenerationRetrieve)
+    expect($row->kind)->toBe(OutboundKind::GenerationRetrieve)
         ->and($row->provider_generation_id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
         ->and($row->request_headers['Authorization'])->toBe('Bearer ***cdef');
 });
@@ -139,7 +139,7 @@ it('passes the cursor back untouched for the next page', function () {
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://pixelforge.test/v1/generations?cursor=cur_01JC2Z8Q4N6V0M3H7X5T9R2B1K&limit=50');
 
-    expect(PixelforgeOutbound::sole()->url)->toBe('https://pixelforge.test/v1/generations?cursor=cur_01JC2Z8Q4N6V0M3H7X5T9R2B1K&limit=50');
+    expect(Outbound::sole()->url)->toBe('https://pixelforge.test/v1/generations?cursor=cur_01JC2Z8Q4N6V0M3H7X5T9R2B1K&limit=50');
 });
 
 it('drops a filter the api does not take', function () {
@@ -170,9 +170,9 @@ it('downloads the bytes from the signed url without the api credentials', functi
         && $request->method() === 'GET'
         && ! $request->hasHeader('Authorization'));
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
-    expect($row->kind)->toBe(PixelforgeOutboundKind::ImageDownload)
+    expect($row->kind)->toBe(OutboundKind::ImageDownload)
         ->and($row->url)->toBe($url)
         ->and($row->request_headers)->toBe([])
         ->and($row->request_body)->toBeNull()
@@ -192,9 +192,9 @@ it('records one row per call, in the order they happened', function () {
     $this->generations->retrieve('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K');
     $this->generations->list(['limit' => 10]);
 
-    expect(PixelforgeOutbound::orderBy('id')
+    expect(Outbound::orderBy('id')
         ->get()
-        ->map(fn (PixelforgeOutbound $row): string => $row->kind->value)
+        ->map(fn (Outbound $row): string => $row->kind->value)
         ->all())
         ->toBe([
             'generation_create',
@@ -211,7 +211,7 @@ it('still calls the provider when recording is switched off', function () {
     expect($client->create(['prompt' => 'A red fox'], 'idem_06')->id)
         ->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K');
 
-    expect(PixelforgeOutbound::count())->toBe(0);
+    expect(Outbound::count())->toBe(0);
 });
 
 it('refuses to call the provider without an api key', function () {

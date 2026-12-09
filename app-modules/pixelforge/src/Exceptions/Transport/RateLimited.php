@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Exceptions\Transport;
 
 use Laravel\Ai\Exceptions\RateLimitedException;
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use Throwable;
 
 /**
@@ -23,14 +23,14 @@ final class RateLimited extends RateLimitedException implements ProvidesRetryAft
         string $message,
         int $code = 0,
         ?Throwable $previous = null,
-        private readonly ?PixelforgeErrorCode $errorCode = null,
+        private readonly ?ErrorCode $errorCode = null,
         private readonly ?string $providerMessage = null,
         private readonly ?int $retryAfterSeconds = null,
     ) {
         parent::__construct($message, $code, $previous);
     }
 
-    public function errorCode(): ?PixelforgeErrorCode
+    public function errorCode(): ?ErrorCode
     {
         return $this->errorCode;
     }

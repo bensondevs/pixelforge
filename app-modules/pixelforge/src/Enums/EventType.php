@@ -16,7 +16,7 @@ use InvalidArgumentException;
  * null check scattered through the ingest path, because a ping that is treated as a
  * generation event looks exactly like a missing generation.
  */
-enum PixelforgeEventType: string
+enum EventType: string
 {
     use EnumExtension;
 

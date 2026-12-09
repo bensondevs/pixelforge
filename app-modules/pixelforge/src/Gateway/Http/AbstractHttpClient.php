@@ -8,7 +8,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Uri;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Support\Config;
 use PromptEdit\Pixelforge\Support\ErrorParser;
 use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
@@ -67,7 +67,7 @@ abstract class AbstractHttpClient
      * @throws \PromptEdit\Pixelforge\Exceptions\Configuration\NotConfigured when a credential is missing
      */
     protected function send(
-        PixelforgeOutboundKind $kind,
+        OutboundKind $kind,
         string $method,
         string $uri,
         array $options = [],
@@ -159,7 +159,7 @@ abstract class AbstractHttpClient
      * @param  array<string, mixed>  $options
      */
     private function record(
-        PixelforgeOutboundKind $kind,
+        OutboundKind $kind,
         string $method,
         string $url,
         array $headers,

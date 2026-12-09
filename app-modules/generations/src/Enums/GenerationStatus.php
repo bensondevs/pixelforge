@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Generations\Enums;
 
 use BensonDevs\SuperchargedEnums\EnumExtension;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Enums\GenerationStatus as PixelforgeGenerationStatus;
 
 /**
  * The lifecycle this app owns, which is one state longer than the provider's.

@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Gateway\Http;
 
 use Carbon\CarbonImmutable;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\UsageReport;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Exceptions\Validation\DateRangeTooLong;
 
 /**
@@ -36,7 +36,7 @@ final class UsageHttpClient extends AbstractHttpClient
         }
 
         $response = $this->send(
-            kind: PixelforgeOutboundKind::Usage,
+            kind: OutboundKind::Usage,
             method: 'GET',
             uri: 'usage',
             options: ['query' => [

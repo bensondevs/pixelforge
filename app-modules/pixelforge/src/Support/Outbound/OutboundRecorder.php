@@ -7,8 +7,8 @@ namespace PromptEdit\Pixelforge\Support\Outbound;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Log;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Support\Config;
 use Throwable;
 
@@ -51,7 +51,7 @@ final class OutboundRecorder
      * @param  array<string, mixed>  $options  the Guzzle request options
      */
     public function record(
-        PixelforgeOutboundKind $kind,
+        OutboundKind $kind,
         string $method,
         string $url,
         array $requestHeaders = [],
@@ -68,7 +68,7 @@ final class OutboundRecorder
         $response ??= $this->responseOf($exception);
 
         try {
-            PixelforgeOutbound::query()->create([
+            Outbound::query()->create([
                 'kind' => $kind->value,
                 'method' => strtoupper($method),
                 'url' => $this->text($url),
@@ -194,7 +194,7 @@ final class OutboundRecorder
         return $value;
     }
 
-    private function responseBody(PixelforgeOutboundKind $kind, ?Response $response): ?string
+    private function responseBody(OutboundKind $kind, ?Response $response): ?string
     {
         if (! $response instanceof Response) {
             return null;
@@ -224,7 +224,7 @@ final class OutboundRecorder
         ));
     }
 
-    private function generationIdOf(PixelforgeOutboundKind $kind, ?Response $response): ?string
+    private function generationIdOf(OutboundKind $kind, ?Response $response): ?string
     {
         if (! $kind->relatesToGeneration() || blank($response)) {
             return null;

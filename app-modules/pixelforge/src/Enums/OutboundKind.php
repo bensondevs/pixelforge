@@ -15,7 +15,7 @@ use BensonDevs\SuperchargedEnums\EnumExtension;
  * no database column should ever receive) and whether the row can be linked to a
  * generation for the admin's "show me everything about this image" view.
  */
-enum PixelforgeOutboundKind: string
+enum OutboundKind: string
 {
     use EnumExtension;
 

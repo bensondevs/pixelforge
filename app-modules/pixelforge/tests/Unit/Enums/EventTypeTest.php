@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Tests\Unit\Enums;
 
 use InvalidArgumentException;
-use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
+use PromptEdit\Pixelforge\Enums\EventType;
 
 /**
  * The four events Pixelforge posts, using its dotted wire names.
@@ -16,7 +16,7 @@ use PromptEdit\Pixelforge\Enums\PixelforgeEventType;
  * silently ignored `generation.cancelled` would leave a generation stuck forever.
  */
 it('matches the documented event names', function () {
-    expect(PixelforgeEventType::values())->toBe([
+    expect(EventType::values())->toBe([
         'generation.processing',
         'generation.succeeded',
         'generation.failed',
@@ -25,31 +25,31 @@ it('matches the documented event names', function () {
 });
 
 it('knows that a ping carries no generation', function () {
-    expect(PixelforgeEventType::Ping->describesGeneration())->toBeFalse()
-        ->and(PixelforgeEventType::Succeeded->describesGeneration())->toBeTrue()
-        ->and(PixelforgeEventType::Failed->describesGeneration())->toBeTrue();
+    expect(EventType::Ping->describesGeneration())->toBeFalse()
+        ->and(EventType::Succeeded->describesGeneration())->toBeTrue()
+        ->and(EventType::Failed->describesGeneration())->toBeTrue();
 });
 
 it('marks the lifecycle events that end a generation', function () {
-    expect(PixelforgeEventType::Succeeded->isTerminal())->toBeTrue()
-        ->and(PixelforgeEventType::Failed->isTerminal())->toBeTrue()
-        ->and(PixelforgeEventType::Processing->isTerminal())->toBeFalse()
-        ->and(PixelforgeEventType::Ping->isTerminal())->toBeFalse();
+    expect(EventType::Succeeded->isTerminal())->toBeTrue()
+        ->and(EventType::Failed->isTerminal())->toBeTrue()
+        ->and(EventType::Processing->isTerminal())->toBeFalse()
+        ->and(EventType::Ping->isTerminal())->toBeFalse();
 });
 
 it('reads the header value back into the enum', function () {
-    expect(PixelforgeEventType::fromProvider('generation.succeeded'))
-        ->toBe(PixelforgeEventType::Succeeded);
+    expect(EventType::fromProvider('generation.succeeded'))
+        ->toBe(EventType::Succeeded);
 });
 
 it('refuses an event type the documentation does not list', function () {
-    expect(PixelforgeEventType::tryFromProvider('generation.cancelled'))->toBeNull();
+    expect(EventType::tryFromProvider('generation.cancelled'))->toBeNull();
 
-    expect(fn () => PixelforgeEventType::fromProvider('generation.cancelled'))
+    expect(fn () => EventType::fromProvider('generation.cancelled'))
         ->toThrow(InvalidArgumentException::class);
 });
 
 it('labels itself for the inbound event log', function () {
-    expect(PixelforgeEventType::Succeeded->label())->toBe('Generation succeeded')
-        ->and(PixelforgeEventType::Ping->label())->toBe('Ping');
+    expect(EventType::Succeeded->label())->toBe('Generation succeeded')
+        ->and(EventType::Ping->label())->toBe('Ping');
 });

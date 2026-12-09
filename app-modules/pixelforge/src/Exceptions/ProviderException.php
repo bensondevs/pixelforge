@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Exceptions;
 
 use Laravel\Ai\Exceptions\AiException;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 use Throwable;
 
 /**
@@ -26,7 +26,7 @@ abstract class ProviderException extends AiException
         string $message,
         int $code = 0,
         ?Throwable $previous = null,
-        private readonly ?PixelforgeErrorCode $errorCode = null,
+        private readonly ?ErrorCode $errorCode = null,
         private readonly ?string $providerMessage = null,
     ) {
         parent::__construct($message, $code, $previous);
@@ -36,7 +36,7 @@ abstract class ProviderException extends AiException
      * The provider's machine-readable code, or null for a failure that never left the
      * application (a missing key, an unsupported attachment).
      */
-    public function errorCode(): ?PixelforgeErrorCode
+    public function errorCode(): ?ErrorCode
     {
         return $this->errorCode;
     }

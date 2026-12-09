@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
+use PromptEdit\Pixelforge\Enums\GenerationStatus;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 
 /**
@@ -26,7 +26,7 @@ it('reads a queued generation without inventing anything', function () {
     $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_queued'));
 
     expect($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
-        ->and($generation->status)->toBe(PixelforgeGenerationStatus::Queued)
+        ->and($generation->status)->toBe(GenerationStatus::Queued)
         ->and($generation->size)->toBe('1536x1024')
         ->and($generation->quality)->toBe('high')
         ->and($generation->referenceImages)->toBe(['https://example.com/style.png'])
@@ -58,7 +58,7 @@ it('carries the error of a failed generation and costs nothing', function () {
     $generation = Generation::fromResponse(PixelforgeFixture::payload('generation_failed'));
 
     expect($generation->failed())->toBeTrue()
-        ->and($generation->error?->toEnum())->toBe(PixelforgeErrorCode::InternalError)
+        ->and($generation->error?->toEnum())->toBe(ErrorCode::InternalError)
         ->and($generation->error?->message)->toContain('You were not charged')
         ->and($generation->cost()->isZero())->toBeTrue();
 });
@@ -67,7 +67,7 @@ it('unwraps the generation from a webhook event', function () {
     $generation = Generation::fromEvent(PixelforgeFixture::payload('event_succeeded'));
 
     expect($generation->id)->toBe('gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K')
-        ->and($generation->status)->toBe(PixelforgeGenerationStatus::Succeeded)
+        ->and($generation->status)->toBe(GenerationStatus::Succeeded)
         ->and($generation->metadata['app_generation_uuid'])->toBe('7d0e4b3c-5a1f-4e2b-9c8d-1a2b3c4d5e6f');
 });
 

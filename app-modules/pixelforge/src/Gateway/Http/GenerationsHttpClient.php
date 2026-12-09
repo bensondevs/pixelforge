@@ -6,7 +6,7 @@ namespace PromptEdit\Pixelforge\Gateway\Http;
 
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation;
 use PromptEdit\Pixelforge\DataTransferObjects\Generations\GenerationPage;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 
 /**
  * The generations endpoints: submit, read one, page through many, fetch the bytes.
@@ -44,7 +44,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
     public function create(array $payload, string $idempotencyKey): Generation
     {
         $response = $this->send(
-            kind: PixelforgeOutboundKind::GenerationCreate,
+            kind: OutboundKind::GenerationCreate,
             method: 'POST',
             uri: 'generations',
             options: ['json' => $this->body($payload)],
@@ -60,7 +60,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
     public function retrieve(string $providerGenerationId): Generation
     {
         $response = $this->send(
-            kind: PixelforgeOutboundKind::GenerationRetrieve,
+            kind: OutboundKind::GenerationRetrieve,
             method: 'GET',
             uri: 'generations/' . rawurlencode($providerGenerationId),
             providerGenerationId: $providerGenerationId,
@@ -84,7 +84,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
         $query = array_intersect_key($filters, array_flip(self::LIST_KEYS));
 
         $response = $this->send(
-            kind: PixelforgeOutboundKind::GenerationList,
+            kind: OutboundKind::GenerationList,
             method: 'GET',
             uri: 'generations',
             options: ['query' => $query],
@@ -109,7 +109,7 @@ final class GenerationsHttpClient extends AbstractHttpClient
     public function download(string $imageUrl): string
     {
         $response = $this->send(
-            kind: PixelforgeOutboundKind::ImageDownload,
+            kind: OutboundKind::ImageDownload,
             method: 'GET',
             uri: $imageUrl,
             providerGenerationId: self::generationIdIn($imageUrl),

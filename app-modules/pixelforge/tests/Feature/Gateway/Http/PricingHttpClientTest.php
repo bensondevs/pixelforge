@@ -8,9 +8,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PromptEdit\Pixelforge\DataTransferObjects\Pricing\PriceTable;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
 use PromptEdit\Pixelforge\Gateway\Http\PricingHttpClient;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeClients;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
 use Tests\TestCase;
@@ -70,9 +70,9 @@ it('records the call as pricing and links it to nothing', function () {
 
     $this->pricing->current();
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
-    expect($row->kind)->toBe(PixelforgeOutboundKind::Pricing)
+    expect($row->kind)->toBe(OutboundKind::Pricing)
         ->and($row->provider_generation_id)->toBeNull()
         ->and($row->response_status)->toBe(200)
         ->and($row->response_body)->toContain('per_1m_tokens')

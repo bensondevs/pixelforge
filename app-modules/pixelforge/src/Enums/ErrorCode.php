@@ -19,7 +19,7 @@ use BensonDevs\SuperchargedEnums\EnumExtension;
  * The last two cases never appear in an error response: they are the `error.code`
  * values inside a failed generation object, where there is no HTTP status at all.
  */
-enum PixelforgeErrorCode: string
+enum ErrorCode: string
 {
     use EnumExtension;
 

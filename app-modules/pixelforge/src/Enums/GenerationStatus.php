@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * on the enum instead of at each call site is what stops a fourth state appearing
  * later and being treated as terminal by half the module.
  */
-enum PixelforgeGenerationStatus: string
+enum GenerationStatus: string
 {
     use EnumExtension;
 

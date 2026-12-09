@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Pixelforge\Exceptions\Generation;
 
 use PromptEdit\Pixelforge\Contracts\ProvidesRetryAfterSeconds;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Enums\GenerationStatus;
 use PromptEdit\Pixelforge\Exceptions\ProviderException;
 
 /**
@@ -29,7 +29,7 @@ final class TimedOutWaitingForGeneration extends ProviderException implements Pr
     public static function waiting(
         string $providerGenerationId,
         int $seconds,
-        PixelforgeGenerationStatus $status,
+        GenerationStatus $status,
     ): self {
         return new self(
             message: "Pixelforge generation [{$providerGenerationId}] was still [{$status->value}] after {$seconds}s of waiting."

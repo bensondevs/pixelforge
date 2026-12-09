@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\Tests\Unit\Enums;
 
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 
 /**
  * The whole error table from the API reference, encoded once.
@@ -29,7 +29,7 @@ dataset('http statuses', [
 ]);
 
 it('carries every code the documentation lists', function () {
-    expect(PixelforgeErrorCode::values())->toBe([
+    expect(ErrorCode::values())->toBe([
         'invalid_api_key',
         'validation_failed',
         'content_policy_violation',
@@ -46,28 +46,28 @@ it('carries every code the documentation lists', function () {
 });
 
 it('pairs each code with its documented http status', function (string $code, int $status) {
-    expect(PixelforgeErrorCode::from($code)->httpStatus())->toBe($status);
+    expect(ErrorCode::from($code)->httpStatus())->toBe($status);
 })->with('http statuses');
 
 it('gives the in object failure codes no http status of their own', function () {
-    expect(PixelforgeErrorCode::GenerationFailed->httpStatus())->toBeNull()
-        ->and(PixelforgeErrorCode::InternalError->httpStatus())->toBeNull();
+    expect(ErrorCode::GenerationFailed->httpStatus())->toBeNull()
+        ->and(ErrorCode::InternalError->httpStatus())->toBeNull();
 });
 
 it('only considers the rate limits and the overload worth retrying', function () {
-    expect(PixelforgeErrorCode::RateLimitExceeded->isRetryable())->toBeTrue()
-        ->and(PixelforgeErrorCode::ConcurrencyLimitExceeded->isRetryable())->toBeTrue()
-        ->and(PixelforgeErrorCode::DailyLimitExceeded->isRetryable())->toBeTrue()
-        ->and(PixelforgeErrorCode::Overloaded->isRetryable())->toBeTrue();
+    expect(ErrorCode::RateLimitExceeded->isRetryable())->toBeTrue()
+        ->and(ErrorCode::ConcurrencyLimitExceeded->isRetryable())->toBeTrue()
+        ->and(ErrorCode::DailyLimitExceeded->isRetryable())->toBeTrue()
+        ->and(ErrorCode::Overloaded->isRetryable())->toBeTrue();
 
     $retryable = [
-        PixelforgeErrorCode::RateLimitExceeded,
-        PixelforgeErrorCode::ConcurrencyLimitExceeded,
-        PixelforgeErrorCode::DailyLimitExceeded,
-        PixelforgeErrorCode::Overloaded,
+        ErrorCode::RateLimitExceeded,
+        ErrorCode::ConcurrencyLimitExceeded,
+        ErrorCode::DailyLimitExceeded,
+        ErrorCode::Overloaded,
     ];
 
-    foreach (PixelforgeErrorCode::cases() as $code) {
+    foreach (ErrorCode::cases() as $code) {
         if (! in_array($code, $retryable, true)) {
             expect($code->isRetryable())->toBeFalse("{$code->value} should not be retryable");
         }
@@ -77,19 +77,19 @@ it('only considers the rate limits and the overload worth retrying', function ()
 it('knows the retry after the docs state for the transient codes', function () {
     // "Too many generations queued or processing. Retry-After: 5." and
     // "Pixelforge is temporarily overloaded. Retry-After: 2."
-    expect(PixelforgeErrorCode::ConcurrencyLimitExceeded->defaultRetryAfterSeconds())->toBe(5)
-        ->and(PixelforgeErrorCode::Overloaded->defaultRetryAfterSeconds())->toBe(2);
+    expect(ErrorCode::ConcurrencyLimitExceeded->defaultRetryAfterSeconds())->toBe(5)
+        ->and(ErrorCode::Overloaded->defaultRetryAfterSeconds())->toBe(2);
 
     // The rest rely on the header being present, so there is no sane default.
-    expect(PixelforgeErrorCode::RateLimitExceeded->defaultRetryAfterSeconds())->toBeNull()
-        ->and(PixelforgeErrorCode::NotFound->defaultRetryAfterSeconds())->toBeNull();
+    expect(ErrorCode::RateLimitExceeded->defaultRetryAfterSeconds())->toBeNull()
+        ->and(ErrorCode::NotFound->defaultRetryAfterSeconds())->toBeNull();
 });
 
 it('leaves an unlisted code null rather than turning it into something else', function () {
-    expect(PixelforgeErrorCode::tryFromProvider('model_is_on_holiday'))->toBeNull();
+    expect(ErrorCode::tryFromProvider('model_is_on_holiday'))->toBeNull();
 });
 
 it('labels itself for the admin report', function () {
-    expect(PixelforgeErrorCode::ConcurrencyLimitExceeded->label())->toBe('Concurrency limit exceeded')
-        ->and(PixelforgeErrorCode::ContentPolicyViolation->label())->toBe('Content policy violation');
+    expect(ErrorCode::ConcurrencyLimitExceeded->label())->toBe('Concurrency limit exceeded')
+        ->and(ErrorCode::ContentPolicyViolation->label())->toBe('Content policy violation');
 });

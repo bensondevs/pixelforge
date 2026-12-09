@@ -9,7 +9,7 @@ use InvalidArgumentException;
 use PromptEdit\Finance\Support\Money\NanoMoney;
 use PromptEdit\Finance\Support\Pricing\TokenPricer;
 use PromptEdit\Pixelforge\DataTransferObjects\Usage\Usage;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Enums\GenerationStatus;
 
 /**
  * A Pixelforge generation object, read once so nothing downstream digs into raw arrays.
@@ -33,7 +33,7 @@ final readonly class Generation
      */
     private function __construct(
         public string $id,
-        public PixelforgeGenerationStatus $status,
+        public GenerationStatus $status,
         public ?string $prompt,
         public ?string $size,
         public ?string $quality,
@@ -62,7 +62,7 @@ final readonly class Generation
 
         // The status decides whether a wait loop stops and whether money is owed, so an
         // undocumented value has to stop here rather than become somebody's default.
-        $status = PixelforgeGenerationStatus::fromProvider(
+        $status = GenerationStatus::fromProvider(
             is_string($payload['status'] ?? null) ? $payload['status'] : '',
         );
 
@@ -120,12 +120,12 @@ final readonly class Generation
 
     public function succeeded(): bool
     {
-        return $this->status->is(PixelforgeGenerationStatus::Succeeded);
+        return $this->status->is(GenerationStatus::Succeeded);
     }
 
     public function failed(): bool
     {
-        return $this->status->is(PixelforgeGenerationStatus::Failed);
+        return $this->status->is(GenerationStatus::Failed);
     }
 
     /**

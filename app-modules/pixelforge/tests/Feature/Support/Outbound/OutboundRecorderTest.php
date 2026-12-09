@@ -8,8 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use PromptEdit\Pixelforge\Enums\PixelforgeOutboundKind;
-use PromptEdit\Pixelforge\Models\PixelforgeOutbound;
+use PromptEdit\Pixelforge\Enums\OutboundKind;
+use PromptEdit\Pixelforge\Models\Outbound;
 use PromptEdit\Pixelforge\Support\Config;
 use PromptEdit\Pixelforge\Support\Outbound\OutboundRecorder;
 use PromptEdit\Pixelforge\Tests\Support\PixelforgeFixture;
@@ -45,7 +45,7 @@ function recorder(array $module = []): OutboundRecorder
 
 it('keeps only the tail of the authorization header', function () {
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         requestHeaders: [
@@ -58,14 +58,14 @@ it('keeps only the tail of the authorization header', function () {
         durationMs: 412,
     );
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
     expect($row->request_headers)->toBe([
         'Authorization' => 'Bearer ***cdef',
         'Idempotency-Key' => 'idem_01JC2Z8Q4N',
         'Accept' => 'application/json',
     ])
-        ->and($row->kind)->toBe(PixelforgeOutboundKind::GenerationCreate)
+        ->and($row->kind)->toBe(OutboundKind::GenerationCreate)
         ->and($row->method)->toBe('POST')
         ->and($row->url)->toBe('https://pixelforge.test/v1/generations')
         ->and($row->response_status)->toBe(202)
@@ -78,18 +78,18 @@ it('keeps only the tail of the authorization header', function () {
 
 it('masks a token that is too short to fingerprint', function () {
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         requestHeaders: ['Authorization' => 'Bearer pk_test_1'],
     );
 
-    expect(PixelforgeOutbound::sole()->request_headers['Authorization'])->toBe('Bearer ***');
+    expect(Outbound::sole()->request_headers['Authorization'])->toBe('Bearer ***');
 });
 
 it('scrubs the secrets out of the request body as well', function () {
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         requestHeaders: [],
@@ -99,7 +99,7 @@ it('scrubs the secrets out of the request body as well', function () {
         ]],
     );
 
-    $stored = json_encode(PixelforgeOutbound::sole()->request_body);
+    $stored = json_encode(Outbound::sole()->request_body);
 
     expect($stored)->not->toContain('whsec_0123456789abcdef')
         ->not->toContain('pk_live_0123456789abcdef');
@@ -109,13 +109,13 @@ it('replaces an inlined image with a stub rather than storing base64', function 
     $dataUrl = 'data:image/png;base64,' . base64_encode(random_bytes(4096));
 
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         options: ['json' => ['prompt' => 'blend with this', 'reference_images' => [$dataUrl]]],
     );
 
-    expect(PixelforgeOutbound::sole()->request_body)->toBe([
+    expect(Outbound::sole()->request_body)->toBe([
         'prompt' => 'blend with this',
         'reference_images' => [['binary' => true, 'bytes' => strlen($dataUrl)]],
     ]);
@@ -125,14 +125,14 @@ it('truncates anything longer than the configured body limit', function () {
     $body = str_repeat('b', 5000);
 
     recorder(['outbound_body_limit' => 64])->record(
-        kind: PixelforgeOutboundKind::GenerationRetrieve,
+        kind: OutboundKind::GenerationRetrieve,
         method: 'GET',
         url: 'https://pixelforge.test/v1/generations/gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K',
         options: ['json' => ['prompt' => str_repeat('a', 500)]],
         response: PixelforgeFixture::response(str_repeat('b', 5000), 200),
     );
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
     expect($row->request_body['prompt'])->toBe(['truncated' => true, 'bytes' => 500])
         ->and($row->response_body)->toBe(str_repeat('b', 64) . '...[truncated]');
@@ -142,13 +142,13 @@ it('stubs a binary response instead of storing the image', function () {
     $png = "\x89PNG\r\n\x1a\n" . str_repeat('p', 24);
 
     recorder()->record(
-        kind: PixelforgeOutboundKind::ImageDownload,
+        kind: OutboundKind::ImageDownload,
         method: 'GET',
         url: 'https://pixelforge.test/images/gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K.png',
         response: PixelforgeFixture::response($png, 200, ['Content-Type' => 'image/png']),
     );
 
-    expect(json_decode((string) PixelforgeOutbound::sole()->response_body, true))
+    expect(json_decode((string) Outbound::sole()->response_body, true))
         ->toBe(['binary' => true, 'bytes' => 32]);
 });
 
@@ -156,18 +156,18 @@ it('still keeps the json body of a failed download', function () {
     $error = '{"error":{"type":"invalid_request_error","code":"not_found","message":"Image has expired."}}';
 
     recorder()->record(
-        kind: PixelforgeOutboundKind::ImageDownload,
+        kind: OutboundKind::ImageDownload,
         method: 'GET',
         url: 'https://pixelforge.test/images/gone.png',
         response: PixelforgeFixture::response($error, 404),
     );
 
-    expect(PixelforgeOutbound::sole()->response_body)->toBe($error);
+    expect(Outbound::sole()->response_body)->toBe($error);
 });
 
 it('records a failed call without losing the response it carried', function () {
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         requestHeaders: ['Authorization' => 'Bearer pk_live_0123456789abcdef'],
@@ -180,7 +180,7 @@ it('records a failed call without losing the response it carried', function () {
         durationMs: 88,
     );
 
-    $row = PixelforgeOutbound::sole();
+    $row = Outbound::sole();
 
     expect($row->response_status)->toBe(429)
         ->and($row->exception)->toStartWith(RequestException::class)
@@ -192,14 +192,14 @@ it('links generation rows to the generation and leaves the rest alone', function
     $recorder = recorder();
 
     $recorder->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         response: PixelforgeFixture::response(PixelforgeFixture::raw('generation_queued'), 202),
     );
 
     $recorder->record(
-        kind: PixelforgeOutboundKind::GenerationRetrieve,
+        kind: OutboundKind::GenerationRetrieve,
         method: 'GET',
         url: 'https://pixelforge.test/v1/generations/gen_01JC2Z8Q4N6V0M3H7X5T9R2B1K',
         response: PixelforgeFixture::response(PixelforgeFixture::raw('generation_queued'), 200),
@@ -207,13 +207,13 @@ it('links generation rows to the generation and leaves the rest alone', function
     );
 
     $recorder->record(
-        kind: PixelforgeOutboundKind::Pricing,
+        kind: OutboundKind::Pricing,
         method: 'GET',
         url: 'https://pixelforge.test/v1/pricing',
         response: PixelforgeFixture::response(PixelforgeFixture::raw('pricing'), 200),
     );
 
-    $rows = PixelforgeOutbound::orderBy('id')->get();
+    $rows = Outbound::orderBy('id')->get();
 
     // create picks the id up from the response, retrieve keeps the id it was called with
     // (the response of a 404 has no id to find), and pricing has no business being linked.
@@ -224,13 +224,13 @@ it('links generation rows to the generation and leaves the rest alone', function
 
 it('writes nothing when recording is switched off', function () {
     recorder(['record_outbounds' => false])->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         response: PixelforgeFixture::response(PixelforgeFixture::raw('generation_queued'), 202),
     );
 
-    expect(PixelforgeOutbound::count())->toBe(0);
+    expect(Outbound::count())->toBe(0);
 });
 
 it('a broken log table cannot break the call it was recording', function () {
@@ -238,7 +238,7 @@ it('a broken log table cannot break the call it was recording', function () {
     Schema::dropIfExists('pixelforge_outbounds');
 
     recorder()->record(
-        kind: PixelforgeOutboundKind::GenerationCreate,
+        kind: OutboundKind::GenerationCreate,
         method: 'POST',
         url: 'https://pixelforge.test/v1/generations',
         response: PixelforgeFixture::response(PixelforgeFixture::raw('generation_queued'), 202),

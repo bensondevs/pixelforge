@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Pixelforge\DataTransferObjects\Generations;
 
-use PromptEdit\Pixelforge\Enums\PixelforgeErrorCode;
+use PromptEdit\Pixelforge\Enums\ErrorCode;
 
 /**
  * The `error` object inside a failed generation.
@@ -40,9 +40,9 @@ final readonly class GenerationError
         );
     }
 
-    public function toEnum(): ?PixelforgeErrorCode
+    public function toEnum(): ?ErrorCode
     {
-        return PixelforgeErrorCode::tryFromProvider($this->code);
+        return ErrorCode::tryFromProvider($this->code);
     }
 
     /**

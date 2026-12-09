@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PromptEdit\Generations\Tests\Unit\Enums;
 
 use PromptEdit\Generations\Enums\GenerationStatus;
-use PromptEdit\Pixelforge\Enums\PixelforgeGenerationStatus;
+use PromptEdit\Pixelforge\Enums\GenerationStatus as PixelforgeGenerationStatus;
 
 /**
  * The lifecycle this app owns, and the one rule that keeps its money honest.
