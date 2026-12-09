@@ -17,7 +17,6 @@ use PromptEdit\Finance\Actions\Wallet\TopUpCredits;
 use PromptEdit\Finance\DataTransferObjects\CreditLedgerEntry;
 use PromptEdit\Finance\Enums\CreditTransactionType;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
-use PromptEdit\Finance\Support\CreditBalance;
 use PromptEdit\Finance\Support\Wallet\CreditLedger;
 use Tests\TestCase;
 
@@ -63,7 +62,7 @@ class CreditLedgerTest extends TestCase
 
     private function balance(User $user): int
     {
-        return app(CreditBalance::class)->available($user);
+        return $user->getCreditBalance()->available();
     }
 
     #[Test]
@@ -180,7 +179,7 @@ class CreditLedgerTest extends TestCase
         app(CaptureCredits::class)($user, 61, 'gen-1:capture');
 
         $this->assertSame(-11, $this->balance($user));
-        $this->assertSame('-$0.11', app(CreditBalance::class)->formatted($user));
+        $this->assertSame('-$0.11', $user->getCreditBalance()->formatted());
     }
 
     #[Test]
@@ -239,17 +238,17 @@ class CreditLedgerTest extends TestCase
     public function it_separates_what_is_held_from_what_is_spendable(): void
     {
         $user = $this->user(1_000);
-        $balance = app(CreditBalance::class);
+        $balance = $user->getCreditBalance();
 
         app(HoldCredits::class)($user, 400, 'gen-1:hold');
 
-        $this->assertSame(600, $balance->available($user));
-        $this->assertSame(400, $balance->reserved($user));
+        $this->assertSame(600, $balance->available());
+        $this->assertSame(400, $balance->reserved());
 
         app(ReleaseHold::class)($user, 400, 'gen-1:release');
 
-        $this->assertSame(0, $balance->reserved($user));
-        $this->assertSame(1_000, $balance->available($user));
+        $this->assertSame(0, $balance->reserved());
+        $this->assertSame(1_000, $balance->available());
     }
 
     #[Test]
@@ -273,12 +272,12 @@ class CreditLedgerTest extends TestCase
         $user = $this->user(1_000);
         app(HoldCredits::class)($user, 970, 'gen-1:hold');
 
-        $balance = app(CreditBalance::class);
+        $balance = $user->getCreditBalance();
 
-        $this->assertSame(30, $balance->available($user));
-        $this->assertSame('$0.30', $balance->formatted($user));
-        $this->assertTrue($balance->isLow($user));
-        $this->assertFalse($balance->isLow($this->user(5_000)));
+        $this->assertSame(30, $balance->available());
+        $this->assertSame('$0.30', $balance->formatted());
+        $this->assertTrue($balance->isLow());
+        $this->assertFalse($this->user(5_000)->getCreditBalance()->isLow());
     }
 
     #[Test]
@@ -286,9 +285,9 @@ class CreditLedgerTest extends TestCase
     {
         $user = $this->user(100);
 
-        app(CreditBalance::class)->assertCanAfford($user, 100);
+        $user->getCreditBalance()->assertCanAfford(100);
 
         $this->expectException(InsufficientCredits::class);
-        app(CreditBalance::class)->assertCanAfford($user, 101);
+        $user->getCreditBalance()->assertCanAfford(101);
     }
 }

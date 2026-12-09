@@ -13,7 +13,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PromptEdit\Finance\Actions\Wallet\HoldCredits;
 use PromptEdit\Finance\Actions\Wallet\ProvisionCreditWallet;
 use PromptEdit\Finance\Actions\Wallet\TopUpCredits;
-use PromptEdit\Finance\Support\CreditBalance;
 use Tests\TestCase;
 
 /**
@@ -146,7 +145,7 @@ class VerifyCreditIntegrityTest extends TestCase
         $this->artisan('finance:verify-integrity --fix')->assertSuccessful();
 
         $this->assertSame(600, $this->storedBalance($user));
-        $this->assertSame(600, app(CreditBalance::class)->available($user));
+        $this->assertSame(600, $user->getCreditBalance()->available());
 
         $this->artisan('finance:verify-integrity')
             ->expectsOutputToContain('no drift')
@@ -162,7 +161,7 @@ class VerifyCreditIntegrityTest extends TestCase
 
         $this->artisan('finance:verify-integrity --fix')->assertSuccessful();
 
-        $this->assertSame(0, app(CreditBalance::class)->available($user));
+        $this->assertSame(0, $user->getCreditBalance()->available());
         $this->assertSame(0, $this->storedBalance($user));
     }
 }
