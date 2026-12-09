@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Feature;
+namespace PromptEdit\Finance\Tests\Feature\Support\Credits;
 
 use App\Models\Transaction;
 use App\Models\User;

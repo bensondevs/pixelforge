@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace PromptEdit\Finance\Concerns;
 
-use PromptEdit\Finance\Support\UserCreditBalance;
-use PromptEdit\Finance\Support\UserCreditLedger;
+use PromptEdit\Finance\Support\Credits\UserCreditBalance;
+use PromptEdit\Finance\Support\Credits\UserCreditLedger;
 
 /**
  * Lets a user answer questions about their own credits.

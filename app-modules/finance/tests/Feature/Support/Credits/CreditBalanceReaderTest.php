@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace PromptEdit\Finance\Tests\Feature;
+namespace PromptEdit\Finance\Tests\Feature\Support\Credits;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PromptEdit\Finance\Actions\Wallet\CaptureCredits;
 use PromptEdit\Finance\Actions\Wallet\HoldCredits;
 use PromptEdit\Finance\Actions\Wallet\ReleaseHold;
 use PromptEdit\Finance\Exceptions\InsufficientCredits;
-use PromptEdit\Finance\Support\UserCreditBalance;
+use PromptEdit\Finance\Support\Credits\UserCreditBalance;
 use PromptEdit\Finance\Tests\Support\CreditFixture;
 use Tests\TestCase;
 

@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Bavix\Wallet\Models\Transaction as BavixTransaction;
 use Override;
-use PromptEdit\Finance\Support\CreditTransaction;
+use PromptEdit\Finance\Support\Credits\CreditTransaction;
 
 /**
  * The ledger row, read the way this app actually uses it.
