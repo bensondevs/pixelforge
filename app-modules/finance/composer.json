@@ -1,0 +1,29 @@
+{
+	"name": "promptedit/finance",
+	"description": "Money primitives, token pricing and credit ledger for PromptEdit",
+	"type": "library",
+	"version": "1.0",
+	"license": "proprietary",
+	"require": {
+		"php": "^8.3",
+		"ext-bcmath": "*",
+		"bensondevs/supercharged-enums": "^0.2.0",
+		"illuminate/support": "^13.0"
+	},
+	"autoload": {
+		"psr-4": {
+			"PromptEdit\\Finance\\": "src/",
+			"PromptEdit\\Finance\\Tests\\": "tests/",
+			"PromptEdit\\Finance\\Database\\Factories\\": "database/factories/",
+			"PromptEdit\\Finance\\Database\\Seeders\\": "database/seeders/"
+		}
+	},
+	"minimum-stability": "stable",
+	"extra": {
+		"laravel": {
+			"providers": [
+				"PromptEdit\\Finance\\Providers\\FinanceServiceProvider"
+			]
+		}
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"name": "promptedit/pixelforge",
+	"description": "Pixelforge AI SDK provider, image gateway, HTTP clients and webhook verification for PromptEdit",
+	"type": "library",
+	"version": "1.0",
+	"license": "proprietary",
+	"require": {
+		"php": "^8.3",
+		"bensondevs/supercharged-enums": "^0.2.0",
+		"laravel/ai": "^1.6",
+		"promptedit/finance": "*"
+	},
+	"autoload": {
+		"psr-4": {
+			"PromptEdit\\Pixelforge\\": "src/",
+			"PromptEdit\\Pixelforge\\Tests\\": "tests/",
+			"PromptEdit\\Pixelforge\\Database\\Factories\\": "database/factories/",
+			"PromptEdit\\Pixelforge\\Database\\Seeders\\": "database/seeders/"
+		}
+	},
+	"minimum-stability": "stable",
+	"extra": {
+		"laravel": {
+			"providers": [
+				"PromptEdit\\Pixelforge\\Providers\\PixelforgeServiceProvider"
+			]
+		}
+	}
+}

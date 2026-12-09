@@ -5,6 +5,9 @@ includes:
 parameters:
     paths:
         - app/
+        - app-modules/finance/src
+        - app-modules/generations/src
+        - app-modules/pixelforge/src
         - bootstrap/app.php
         - config/
         - database/

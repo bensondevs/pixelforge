@@ -1,0 +1,30 @@
+{
+	"name": "promptedit/generations",
+	"description": "Generation domain: lifecycle, AI SDK orchestration, webhooks and history for PromptEdit",
+	"type": "library",
+	"version": "1.0",
+	"license": "proprietary",
+	"require": {
+		"php": "^8.3",
+		"bensondevs/supercharged-enums": "^0.2.0",
+		"laravel/ai": "^1.6",
+		"promptedit/finance": "*",
+		"promptedit/pixelforge": "*"
+	},
+	"autoload": {
+		"psr-4": {
+			"PromptEdit\\Generations\\": "src/",
+			"PromptEdit\\Generations\\Tests\\": "tests/",
+			"PromptEdit\\Generations\\Database\\Factories\\": "database/factories/",
+			"PromptEdit\\Generations\\Database\\Seeders\\": "database/seeders/"
+		}
+	},
+	"minimum-stability": "stable",
+	"extra": {
+		"laravel": {
+			"providers": [
+				"PromptEdit\\Generations\\Providers\\GenerationsServiceProvider"
+			]
+		}
+	}
+}

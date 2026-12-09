@@ -1,3 +1,21 @@
 {
-    "preset": "laravel"
+    "preset": "laravel",
+    "paths": [
+        "app",
+        "app-modules/finance/src",
+        "app-modules/finance/tests",
+        "app-modules/finance/database",
+        "app-modules/generations/src",
+        "app-modules/generations/tests",
+        "app-modules/generations/database",
+        "app-modules/pixelforge/src",
+        "app-modules/pixelforge/tests",
+        "app-modules/pixelforge/database",
+        "bootstrap",
+        "config",
+        "database",
+        "resources/views",
+        "routes",
+        "tests"
+    ]
 }
