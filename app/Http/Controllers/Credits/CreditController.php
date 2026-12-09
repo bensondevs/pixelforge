@@ -48,6 +48,13 @@ class CreditController extends Controller
                 static fn (CreditLedgerEntry $entry): array => $entry->toArray(),
                 $user->getCreditLedger()->entries(self::LEDGER_ROWS),
             ),
+            // The dialog's buttons, from the same list `PurchaseCreditsRequest` describes. Sending the
+            // numbers rather than letting the frontend keep its own copy is what keeps a changed
+            // preset from becoming a button the server then refuses.
+            'purchasePresets' => array_values(array_map(
+                static fn (mixed $cents): int => (int) $cents,
+                (array) config('finance.purchase_presets', []),
+            )),
         ]);
     }
 

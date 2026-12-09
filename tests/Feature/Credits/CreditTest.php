@@ -17,7 +17,8 @@ use PromptEdit\Generations\Models\Generation;
  * generation a hold belongs to, because "why is $0.16 missing?" is the first question a user asks.
  */
 beforeEach(function () {
-    // credits/Index.vue is commit 21's work; the props are what is pinned here.
+    // These tests read props, never markup, and no Vite manifest is built for the test run - so the
+    // asset resolution the blade root does is stubbed rather than waited for.
     $this->withoutVite();
 });
 
@@ -57,7 +58,7 @@ it('shows the balance and the ledger, newest first, with a hold tied to its gene
         ->get(route('credits.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('credits/Index', false)
+            ->component('credits/Index')
             ->where('balance.balanceCents', 1_484)
             ->where('balance.formatted', '$14.84')
             ->where('balance.reservedCents', 16)
@@ -75,6 +76,20 @@ it('shows the balance and the ledger, newest first, with a hold tied to its gene
             ->where('entries.1.generationId', null)
             ->where('entries.2.amountCents', 1_000)
             ->where('entries.0.createdAt', fn ($value) => is_string($value) && str_ends_with($value, '+00:00')),
+        );
+});
+
+it('hands the buy dialog the amounts the server is configured to offer', function () {
+    // `finance.purchase_presets` is the list the config describes as "the buttons the dialog shows",
+    // and the band `PurchaseCreditsRequest` accepts is a deliberately separate number: the dialog
+    // should offer the presets without having to know what counts as valid, and a hardcoded copy of
+    // the list in a Vue file would outlive every change to the config by construction.
+    $this->actingAs(creditUser(1_000))
+        ->get(route('credits.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('credits/Index')
+            ->where('purchasePresets', [500, 2_000, 5_000]),
         );
 });
 
