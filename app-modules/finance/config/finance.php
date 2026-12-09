@@ -56,33 +56,54 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Fallback Rates
+    | Fallback Pricing
     |--------------------------------------------------------------------------
     |
-    | Never used in production: the live rate table always comes from the
-    | provider's pricing endpoint (cached). These exist so tests and offline
-    | development can price a generation without HTTP. Keys mirror the
-    | provider's payload exactly, and values are USD per 1M tokens.
+    | Never used in production: the live rate and token tables always come from
+    | the provider's pricing endpoint (cached, refreshed every ten minutes). This
+    | block exists so the estimator works with no HTTP at all - in tests, in
+    | offline development, and on a cold cache during a provider outage - and it is
+    | a verbatim copy of the documented GET /v1/pricing payload. Values are US
+    | dollars per 1M tokens; the token tables are the provider's counting rules.
     |
     */
 
-    'fallback_rates' => [
-        'input_text_tokens' => '5.00',
-        'input_image_tokens' => '10.00',
-        'output_tokens' => '40.00',
-        'reasoning_tokens' => '12.50',
+    'fallback_pricing' => [
+        'object' => 'pricing',
+        'currency' => 'usd',
+        'unit' => 'per_1m_tokens',
+        'rates' => [
+            'input_text_tokens' => '5.00',
+            'input_image_tokens' => '10.00',
+            'output_tokens' => '40.00',
+            'reasoning_tokens' => '12.50',
+        ],
+        'tokens' => [
+            'characters_per_text_token' => 4,
+            'text_token_variance' => 0.15,
+            'per_reference_image' => 765,
+            'output' => [
+                'low' => ['1024x1024' => 280, '1536x1024' => 420, '1024x1536' => 420],
+                'medium' => ['1024x1024' => 1100, '1536x1024' => 1650, '1024x1536' => 1650],
+                'high' => ['1024x1024' => 4300, '1536x1024' => 6450, '1024x1536' => 6450],
+            ],
+            'reasoning' => [
+                'low' => ['min' => 0, 'max' => 500],
+                'medium' => ['min' => 200, 'max' => 2000],
+                'high' => ['min' => 1000, 'max' => 8000],
+            ],
+        ],
     ],
-
-    'characters_per_text_token' => 4,
-
-    'text_token_variance' => 0.15,
-
-    'tokens_per_reference_image' => 765,
 
     /*
     |--------------------------------------------------------------------------
     | Pricing Cache
     |--------------------------------------------------------------------------
+    |
+    | Where the fetched price table is memoised. The key names the provider because
+    | the value is provider data, and it is written forever: the refresh command is
+    | what replaces it, so an outage leaves the last good table in place.
+    |
     */
 
     'pricing_cache_key' => 'ai:pricing:pixelforge',
