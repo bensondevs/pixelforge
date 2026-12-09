@@ -51,15 +51,8 @@ final readonly class UserGenerationQuery
      */
     private function filtered(User $user, ?array $statuses): Builder
     {
-        $query = Generation::query()->ownedBy($user);
-
-        if ($statuses !== null && $statuses !== []) {
-            $query->whereIn('status', array_map(
-                static fn (GenerationStatus $status): string => $status->value,
-                $statuses,
-            ));
-        }
-
-        return $query;
+        return Generation::query()
+            ->whereBelongsTo($user, 'user')
+            ->when(filled($statuses), static fn (Builder $query): Builder => $query->whereIn('status', $statuses));
     }
 }

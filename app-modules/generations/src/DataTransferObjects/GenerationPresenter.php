@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PromptEdit\Generations\DataTransferObjects;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use PromptEdit\Finance\Support\CreditFormatter;
 use PromptEdit\Generations\Models\Generation;
@@ -63,9 +64,9 @@ final readonly class GenerationPresenter
      */
     private function user(): ?array
     {
-        // Only when the relation is already loaded: a history page lists a user's own generations,
-        // and a presenter that triggered a query per row would turn 20 rows into 21.
-        if (! $this->generation->relationLoaded('user') || $this->generation->user === null) {
+        // The loaded check comes first because it is the reason this does not query: a history page
+        // lists one user's own generations, and reaching for the relation anyway turns 20 rows into 21.
+        if (! $this->generation->relationLoaded('user') || ! $this->generation->user instanceof User) {
             return null;
         }
 
@@ -81,26 +82,29 @@ final readonly class GenerationPresenter
      */
     private function image(): array
     {
-        if ($this->generation->image_path !== null) {
-            return [
+        return match (true) {
+            filled($this->generation->image_path) => [
                 'url' => Storage::disk($this->generation->image_disk ?? config('filesystems.default'))
                     ->url($this->generation->image_path),
                 'stored' => true,
                 'expired' => false,
-            ];
-        }
-
-        if ($this->generation->image_url === null) {
-            return ['url' => null, 'stored' => false, 'expired' => false];
-        }
-
-        // The expiry is what decides this, not the presence of a url: the provider's link outlives
-        // nothing, and showing it after it dies is a broken image with no explanation attached.
-        if ($this->generation->image_url_expires_at?->isPast() === true) {
-            return ['url' => null, 'stored' => false, 'expired' => true];
-        }
-
-        return ['url' => $this->generation->image_url, 'stored' => false, 'expired' => false];
+            ],
+            blank($this->generation->image_url) => [
+                'url' => null,
+                'stored' => false,
+                'expired' => false,
+            ],
+            $this->generation->image_url_expires_at?->isPast() => [
+                'url' => null,
+                'stored' => false,
+                'expired' => true,
+            ],
+            default => [
+                'url' => $this->generation->image_url,
+                'stored' => false,
+                'expired' => false,
+            ],
+        };
     }
 
     /**
@@ -109,13 +113,12 @@ final readonly class GenerationPresenter
     private function estimated(): array
     {
         $cost = $this->generation->estimated_provider_cost_nanodollars;
-        $cents = $this->generation->estimated_charged_cents;
 
         return [
             'costNanodollars' => $cost?->toInt(),
             'costUsd' => $cost?->toUsdString(9),
-            'chargedCents' => $cents,
-            'charged' => $cents === null ? null : CreditFormatter::usd($cents),
+            'chargedCents' => $cents = $this->generation->estimated_charged_cents,
+            'charged' => blank($cents) ? null : CreditFormatter::usd($cents),
             'maxChargedCents' => $this->generation->max_charged_cents,
         ];
     }
@@ -126,13 +129,12 @@ final readonly class GenerationPresenter
     private function actual(): array
     {
         $cost = $this->generation->provider_cost_nanodollars;
-        $cents = $this->generation->charged_cents;
 
         return [
             'costNanodollars' => $cost?->toInt(),
             'costUsd' => $cost?->toUsdString(9),
-            'chargedCents' => $cents,
-            'charged' => $cents === null ? null : CreditFormatter::usd($cents),
+            'chargedCents' => $cents = $this->generation->charged_cents,
+            'charged' => blank($cents) ? null : CreditFormatter::usd($cents),
         ];
     }
 }
