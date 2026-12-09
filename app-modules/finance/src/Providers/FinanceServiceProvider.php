@@ -16,7 +16,7 @@ class FinanceServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../../config/finance.php', 'finance');
+        $this->mergeConfigFrom(__DIR__ . '/../../config/finance.php', 'finance');
 
         $this->registerLedger();
         $this->registerPricing();
@@ -28,7 +28,7 @@ class FinanceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadMigrationsFrom(__DIR__.'/../../database/migrations');
+        $this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
     }
 
     /**

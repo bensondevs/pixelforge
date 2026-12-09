@@ -88,7 +88,7 @@ final readonly class UserCreditLedger
         return $this->creditBalanceWallet->wallet($this->user);
     }
 
-    private function sumByType(CreditTransactionType $type): int|string|float
+    private function sumByType(CreditTransactionType $type): int | string | float
     {
         return $this->query()
             ->tap(new Confirmed)

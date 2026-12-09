@@ -76,8 +76,8 @@ final readonly class PricingSnapshot
 
         if (! is_string($unit) || $unit !== self::UNIT_PER_1M_TOKENS) {
             throw new InvalidArgumentException(
-                'A pricing snapshot can only be built from '.self::UNIT_PER_1M_TOKENS
-                .' rates; the payload said ['.(is_scalar($unit) ? (string) $unit : gettype($unit)).'].',
+                'A pricing snapshot can only be built from ' . self::UNIT_PER_1M_TOKENS
+                . ' rates; the payload said [' . (is_scalar($unit) ? (string) $unit : gettype($unit)) . '].',
             );
         }
 

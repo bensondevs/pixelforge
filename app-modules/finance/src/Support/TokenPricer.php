@@ -28,7 +28,7 @@ final class TokenPricer
     /**
      * Nanodollars for $tokens billed at $rateUsdPer1m dollars per million tokens.
      */
-    public static function costNanodollars(int $tokens, string|int|float $rateUsdPer1m): int
+    public static function costNanodollars(int $tokens, string | int | float $rateUsdPer1m): int
     {
         if ($tokens === 0) {
             return 0;
@@ -104,7 +104,7 @@ final class TokenPricer
      *
      * @return numeric-string
      */
-    private static function rateString(string|int|float $rate): string
+    private static function rateString(string | int | float $rate): string
     {
         $value = match (true) {
             is_int($rate) => (string) $rate,

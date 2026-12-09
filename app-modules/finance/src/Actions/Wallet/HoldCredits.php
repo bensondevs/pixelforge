@@ -67,7 +67,7 @@ final readonly class HoldCredits
                     generationId: $generationId,
                     extra: $extraMeta,
                 )));
-            } catch (BalanceIsEmpty|InsufficientFunds $exception) {
+            } catch (BalanceIsEmpty | InsufficientFunds $exception) {
                 // Another request spent the balance between the check and the
                 // write; the package refused it, so report it as our own error.
                 throw new InsufficientCredits(

@@ -39,12 +39,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser, Wall
     use HasCredits;
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
-
-    /** Credits live in the user's "credits" wallet, owned by the finance module. */
+    use HasFactory; /** Credits live in the user's "credits" wallet, owned by the finance module. */
     use HasWallet;
-
     use HasWallets;
+    use Notifiable;
+
+    use PasskeyAuthenticatable;
+
+    use TwoFactorAuthenticatable;
 
     /**
      * Get the attributes that should be cast.
