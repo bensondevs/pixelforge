@@ -177,10 +177,10 @@ class Generation extends Model
      */
     public function referenceImageUrls(): array
     {
-        return array_values(array_filter(
-            $this->reference_images ?? [],
-            static fn (mixed $url): bool => is_string($url) && filled($url),
-        ));
+        return collect($this->reference_images ?? [])
+            ->filter(static fn (mixed $url): bool => is_string($url) && filled($url))
+            ->values()
+            ->toArray();
     }
 
     /**
@@ -190,10 +190,9 @@ class Generation extends Model
      */
     public function referenceImages(): array
     {
-        return array_map(
-            static fn (string $url): RemoteImage => new RemoteImage($url),
-            $this->referenceImageUrls(),
-        );
+        return collect($this->referenceImageUrls())
+            ->map(static fn (string $url): RemoteImage => new RemoteImage($url))
+            ->all();
     }
 
     /**

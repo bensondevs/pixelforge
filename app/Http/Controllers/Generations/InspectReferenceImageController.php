@@ -27,6 +27,9 @@ class InspectReferenceImageController extends Controller
     {
         $url = $request->imageUrl();
 
-        return [...$this->inspector->inspect($url), 'url' => $url];
+        $inspection = $this->inspector->inspect($url);
+        $inspection['url'] = $url;
+
+        return $inspection;
     }
 }

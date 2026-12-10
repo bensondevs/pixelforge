@@ -32,9 +32,9 @@ use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as Pixelfor
  * report noticed it. Storing the picture is the one part that waits, because it costs the provider a
  * request and nobody should pay one inside a database transaction.
  */
-final class ApplyGenerationState
+final readonly class ApplyGenerationState
 {
-    public function __construct(private readonly SettleGenerationCost $settleGenerationCost) {}
+    public function __construct(private SettleGenerationCost $settleGenerationCost) {}
 
     /**
      * Record the provider's answer on the row, if the row is allowed to move.

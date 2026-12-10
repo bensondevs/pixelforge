@@ -64,7 +64,10 @@ class GenerateController extends Controller
             return back()->withInput()->withErrors(['generation' => $failure->getMessage()]);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Generation started.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Generation started.'),
+        ]);
 
         // The detail page arms the poller on a `submitting` row, so the picture arrives on the screen the
         // user is already looking at rather than in a history list they have to find their way into.

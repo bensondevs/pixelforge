@@ -34,11 +34,11 @@ use PromptEdit\Generations\Models\Generation;
  * Money and row are written in one transaction, and the queue job is dispatched after that transaction
  * commits, so a worker can never be handed a generation that a rollback has already forgotten.
  */
-final class SubmitGeneration
+final readonly class SubmitGeneration
 {
     public function __construct(
-        private readonly PriceEstimator $estimator,
-        private readonly HoldCredits $holdCredits,
+        private PriceEstimator $estimator,
+        private HoldCredits $holdCredits,
     ) {}
 
     /**

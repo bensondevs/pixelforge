@@ -22,7 +22,7 @@ final class SelectOptions
         $list = [];
 
         foreach ($options as $value => $label) {
-            $list[] = ['value' => (string) $value, 'label' => $label];
+            $list[] = ['value' => $value, 'label' => $label];
         }
 
         return $list;

@@ -53,9 +53,21 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     ) {}
 
     /**
-     * @param  array<Image>  $attachments
-     * @param  'low'|'medium'|'high'|null  $quality
-     * @param  array<string, mixed>  $providerOptions
+     * @param ImageProvider $provider
+     * @param string $model
+     * @param string $prompt
+     * @param array<Image> $attachments
+     * @param string|null $size
+     * @param 'low'|'medium'|'high'|null $quality
+     * @param int|null $timeout
+     * @param array<string, mixed> $providerOptions
+     *
+     * @return ImageResponse
+     * @throws GenerationFailed
+     * @throws ProviderConnectionException
+     * @throws RequestException
+     * @throws TimedOutWaitingForGeneration
+     * @throws ValidationFailed
      */
     public function generateImage(
         ImageProvider $provider,
@@ -67,7 +79,10 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         ?int $timeout = null,
         array $providerOptions = [],
     ): ImageResponse {
-        $options = $provider->defaultImageOptions($size, $quality);
+        $options = $provider->defaultImageOptions(
+            size: $size,
+            quality: $quality,
+        );
 
         $generation = $this->generations->create(
             payload: [
@@ -80,9 +95,17 @@ final readonly class PixelforgeImageGateway implements ImageGateway
             idempotencyKey: self::idempotencyKey($providerOptions),
         );
 
-        $watched = $this->waitForTerminalState($generation->id, $timeout);
+        $watched = $this->waitForTerminalState(
+            providerGenerationId: $generation->id,
+            timeout: $timeout,
+        );
 
-        return $this->respond($provider->name(), $model, $watched->generation, $watched->response);
+        return $this->respond(
+            providerName: $provider->name(),
+            model: $model,
+            generation: $watched->generation,
+            raw: $watched->response,
+        );
     }
 
     /**
@@ -91,6 +114,8 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      * The first look happens immediately: a generation that a webhook or a fast provider has
      * already finished costs one request and no sleep. Sleeping after checking rather than before
      * is also what keeps a zero-second budget honest - it gives up without ever waiting.
+     *
+     * @throws TimedOutWaitingForGeneration
      */
     private function waitForTerminalState(string $providerGenerationId, ?int $timeout): WatchedGeneration
     {
@@ -112,7 +137,9 @@ final readonly class PixelforgeImageGateway implements ImageGateway
                 );
             }
 
-            Sleep::for($this->config->pollInterval())->seconds();
+            $several = $this->config->pollInterval();
+
+            Sleep::for($several)->seconds();
         }
     }
 
@@ -123,6 +150,9 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      * and a reconciliation still owes the account a row - and always with the DTO rather than the
      * response, because on the success path the response is a PNG and on the failed one it is a
      * generation object that has no raw payload worth keeping.
+     *
+     * @throws ProviderConnectionException
+     * @throws GenerationFailed
      */
     private function respond(
         string $providerName,
@@ -136,15 +166,20 @@ final readonly class PixelforgeImageGateway implements ImageGateway
             throw GenerationFailed::fromGeneration($generation);
         }
 
+        $file = $this->download(
+            generation: $generation,
+            providerName: $providerName,
+        );
+
         $image = new GeneratedImage(
-            base64_encode($this->download($generation, $providerName)),
-            'image/png',
+            image: base64_encode($file),
+            mimeType: 'image/png',
         );
 
         $response = new ImageResponse(
-            new Collection([$image]),
-            $generation->usage?->toImageUsage() ?? new ImageUsage,
-            new Meta($providerName, $model),
+            images: new Collection([$image]),
+            usage: $generation->usage?->toImageUsage() ?? new ImageUsage,
+            meta: new Meta($providerName, $model),
         );
 
         $this->observer->observe($generation);
@@ -160,13 +195,18 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      * the only useful statement to make about it is that another attempt at the same generation may
      * well succeed. Anything that is not a transport or provider failure stays as it is, because a
      * bug in this class must not be dressed up as somebody else's outage.
+     *
+     * @throws ProviderConnectionException
      */
     private function download(Generation $generation, string $providerName): string
     {
         try {
             return $this->generations->download(imageUrl: $generation->imageUrl);
         } catch (AiException | RequestException $failure) {
-            throw ProviderConnectionException::forProvider($providerName, 0, $failure);
+            throw ProviderConnectionException::forProvider(
+                provider: $providerName,
+                previous: $failure,
+            );
         }
     }
 
@@ -180,6 +220,8 @@ final readonly class PixelforgeImageGateway implements ImageGateway
      *
      * @param  array<Image>  $attachments
      * @return list<string>
+     *
+     * @throws ValidationFailed
      */
     private function referenceImages(array $attachments): array
     {
@@ -188,10 +230,9 @@ final readonly class PixelforgeImageGateway implements ImageGateway
         foreach ($attachments as $attachment) {
             if (! $attachment instanceof RemoteImage) {
                 throw self::refused(
-                    'reference_images',
                     'Pixelforge accepts reference images by url only, so a '
-                        . get_debug_type($attachment)
-                        . ' cannot be sent as one.',
+                    . get_debug_type($attachment)
+                    . ' cannot be sent as one.',
                 );
             }
 
@@ -202,7 +243,6 @@ final readonly class PixelforgeImageGateway implements ImageGateway
 
         if (count($urls) > $limit) {
             throw self::refused(
-                'reference_images',
                 "Pixelforge takes at most {$limit} reference images; " . count($urls) . ' were attached.',
             );
         }
@@ -230,11 +270,11 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     /**(string)
      * A local refusal that reads like the provider's own 422, because it is the same complaint.
      */
-    private static function refused(string $param, string $reason): ValidationFailed
+    private static function refused(string $reason): ValidationFailed
     {
         return new ValidationFailed(
             message: 'Pixelforge cannot be asked for this image: ' . $reason,
-            param: $param,
+            param: 'reference_images',
         );
     }
 }

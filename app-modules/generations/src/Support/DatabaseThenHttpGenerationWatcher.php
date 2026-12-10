@@ -105,8 +105,12 @@ final readonly class DatabaseThenHttpGenerationWatcher implements WatchesProvide
      */
     private static function timestamp(?DateTimeInterface $moment): ?string
     {
-        return $moment === null
-            ? null
-            : CarbonImmutable::instance($moment)->timezone('UTC')->format('Y-m-d\TH:i:s\Z');
+        if (blank($moment)) {
+            return null;
+        }
+
+        return CarbonImmutable::instance($moment)
+            ->timezone('UTC')
+            ->format('Y-m-d\TH:i:s\Z');
     }
 }

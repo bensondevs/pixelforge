@@ -1,0 +1,13 @@
+domains:
+  - pixelforge
+php_version: "8.5"
+node_version: "26"
+framework: laravel
+framework_version: "13"
+services:
+  - mailpit
+  - mysql
+  - redis
+workers:
+  - queue
+  - schedule
