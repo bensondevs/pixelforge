@@ -224,3 +224,29 @@ export type PromptSuggestion = {
     title: string;
     prompt: string;
 };
+
+/**
+ * The four answers the reference-image probe gives back, keyed to `ReferenceImageInspector`.
+ *
+ * `ok` read a picture's bytes, `not-an-image` read something else, `unreachable` asked and got no answer,
+ * and `blocked` was never asked because the address belongs to a network this app does not read from.
+ */
+export type ReferenceImageStatus =
+    | 'ok'
+    | 'not-an-image'
+    | 'unreachable'
+    | 'blocked';
+
+/**
+ * One verdict, key for key with `InspectReferenceImageController`.
+ *
+ * `format` and `contentType` are what the host actually gave - the first by the bytes, the second by the
+ * header - and `message` is the sentence for the row, which is the only field a user is certain to read.
+ */
+export type ReferenceImageVerdict = {
+    url: string;
+    status: ReferenceImageStatus;
+    format: string | null;
+    contentType: string | null;
+    message: string;
+};

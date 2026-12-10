@@ -26,6 +26,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useReferenceImageCheck } from '@/composables/useReferenceImageCheck';
 import { cn } from '@/lib/utils';
 import { index as creditsIndex } from '@/routes/credits';
 
@@ -117,6 +118,40 @@ const beyondBalance = computed(
         estimate.value !== null &&
         estimate.value.maxChargedCents > credits.value.balanceCents,
 );
+
+const { verdictFor, imageCheckBlocking } =
+    useReferenceImageCheck(referenceImages);
+
+/**
+ * One line per reference row: what the check is doing, what it found, or what it refused.
+ *
+ * A blank row says nothing because a blank row is not a claim about the internet.
+ */
+function imageLine(index: number): string {
+    const url = (referenceImages.value[index] ?? '').trim();
+
+    if (url === '') {
+        return '';
+    }
+
+    const verdict = verdictFor(url);
+
+    if (verdict === undefined) {
+        return 'Checking that url...';
+    }
+
+    if (verdict.status === 'ok') {
+        return verdict.format === null ? 'An image' : `${verdict.format} image`;
+    }
+
+    return verdict.message;
+}
+
+function imageRejected(index: number): boolean {
+    const verdict = verdictFor((referenceImages.value[index] ?? '').trim());
+
+    return verdict !== undefined && verdict.status !== 'ok';
+}
 </script>
 
 <template>
@@ -260,6 +295,19 @@ const beyondBalance = computed(
                                 v-if="errors[`reference_images.${index}`]"
                                 :message="errors[`reference_images.${index}`]"
                             />
+                            <p
+                                v-if="imageLine(index)"
+                                :class="
+                                    cn(
+                                        'text-xs',
+                                        imageRejected(index)
+                                            ? 'text-destructive'
+                                            : 'text-muted-foreground',
+                                    )
+                                "
+                            >
+                                {{ imageLine(index) }}
+                            </p>
                         </div>
                         <Button
                             type="button"
@@ -298,7 +346,10 @@ const beyondBalance = computed(
                         type="submit"
                         class="w-full sm:w-auto"
                         :disabled="
-                            processing || estimate === null || beyondBalance
+                            processing ||
+                            estimate === null ||
+                            beyondBalance ||
+                            imageCheckBlocking
                         "
                     >
                         Generate
