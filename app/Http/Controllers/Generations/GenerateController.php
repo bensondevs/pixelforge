@@ -25,13 +25,15 @@ class GenerateController extends Controller
      * The picker options come from the enums rather than from this file, so a fourth size is one case
      * added to `GenerationSize` and not an edit here, and the cap is read from the same config value
      * `SubmitGeneration` enforces - the form must not offer a fifth image that the action would refuse
-     * after the money had moved.
+     * after the money had moved. The quality notes travel next to the qualities for the same reason:
+     * one list of levels, one sentence per level, both from the same source.
      */
     public function __invoke(Request $request): Response
     {
         return Inertia::render('generate/Create', [
             'sizeOptions' => SelectOptions::fromMap(GenerationSize::options()),
             'qualityOptions' => SelectOptions::fromMap(GenerationQuality::options()),
+            'qualityDescriptions' => GenerationQuality::descriptions(),
             'maxReferenceImages' => (int) config('generations.max_reference_images'),
             'provider' => (string) config('generations.provider'),
         ]);

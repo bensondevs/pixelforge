@@ -205,3 +205,11 @@ export type Option<T extends string = string> = {
     value: T;
     label: string;
 };
+
+/**
+ * The sentence for each `GenerationQuality`, keyed by the value the form posts - `GenerationQuality::descriptions()`.
+ *
+ * The note under the quality picker has to follow the selection, so it is looked up rather than
+ * carried on the option itself: one list of levels, one sentence per level.
+ */
+export type QualityDescriptions = Record<GenerationQualityValue, string>;

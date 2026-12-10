@@ -4,6 +4,7 @@ import type {
     GenerationSizeValue,
     Option,
     PriceEstimate,
+    QualityDescriptions,
 } from '@/types';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { Form, Head, usePage } from '@inertiajs/vue3';
@@ -29,6 +30,7 @@ import { index as creditsIndex } from '@/routes/credits';
 const props = defineProps<{
     sizeOptions: Option<GenerationSizeValue>[];
     qualityOptions: Option<GenerationQualityValue>[];
+    qualityDescriptions: QualityDescriptions;
     maxReferenceImages: number;
     provider: string;
 }>();
@@ -144,7 +146,7 @@ const beyondBalance = computed(
                     <div class="grid gap-2">
                         <Label for="size">Size</Label>
                         <Select v-model="size" name="size">
-                            <SelectTrigger id="size">
+                            <SelectTrigger id="size" class="w-full">
                                 <SelectValue placeholder="Size" />
                             </SelectTrigger>
                             <SelectContent>
@@ -163,7 +165,7 @@ const beyondBalance = computed(
                     <div class="grid gap-2">
                         <Label for="quality">Quality</Label>
                         <Select v-model="quality" name="quality">
-                            <SelectTrigger id="quality">
+                            <SelectTrigger id="quality" class="w-full">
                                 <SelectValue placeholder="Quality" />
                             </SelectTrigger>
                             <SelectContent>
@@ -176,6 +178,11 @@ const beyondBalance = computed(
                                 </SelectItem>
                             </SelectContent>
                         </Select>
+                        <!-- The one sentence that says what the three levels buy, looked up by the value
+                             the picker holds so it moves with the selection. -->
+                        <p class="text-xs text-muted-foreground">
+                            {{ qualityDescriptions[quality] }}
+                        </p>
                         <InputError :message="errors.quality" />
                     </div>
                 </div>
@@ -254,6 +261,7 @@ const beyondBalance = computed(
                 <div class="flex flex-wrap items-center gap-4">
                     <Button
                         type="submit"
+                        class="w-full sm:w-auto"
                         :disabled="
                             processing || estimate === null || beyondBalance
                         "

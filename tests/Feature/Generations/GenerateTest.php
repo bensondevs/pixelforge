@@ -82,7 +82,7 @@ it('refuses an unverified user, who has not been given credits to spend', functi
     expect(Generation::count())->toBe(0);
 });
 
-it('hands the generate page the options, the image cap and the provider it renders', function () {
+it('hands the generate page the options, the quality notes, the image cap and the provider it renders', function () {
     $this->actingAs(creditUser())
         ->get(route('generations.create'))
         ->assertOk()
@@ -92,10 +92,12 @@ it('hands the generate page the options, the image cap and the provider it rende
             ->where('maxReferenceImages', 4)
             ->has('sizeOptions', 3)
             ->where('sizeOptions.0.value', '1024x1024')
-            ->where('sizeOptions.0.label', 'Square')
+            ->where('sizeOptions.0.label', 'Square (1024×1024)')
             ->has('qualityOptions', 3)
             ->where('qualityOptions.1.value', 'medium')
-            ->where('qualityOptions.1.label', 'Medium'),
+            ->where('qualityOptions.1.label', 'Medium')
+            ->has('qualityDescriptions', 3)
+            ->where('qualityDescriptions.medium', GenerationQuality::Medium->description()),
         );
 });
 
