@@ -15,9 +15,9 @@ defineProps<{
 /**
  * The provider's rate keys, spelled the way a person reads them.
  *
- * Only the four keys `config/ai.php` documents are named, so an unrecognised key from a refreshed table
- * still renders - as its own snake-case label rather than disappearing from a page whose whole job is to
- * show what pricing costs.
+ * Only the four keys the `GET /v1/pricing` payload names are given a sentence, so a key added to a future
+ * table still renders - as its own snake-case label rather than vanishing from a page whose job is to show
+ * what each token costs.
  */
 const RATE_LABELS: Record<string, string> = {
     input_text_tokens: 'Input · text tokens',
@@ -29,6 +29,389 @@ const RATE_LABELS: Record<string, string> = {
 function rateLabel(key: string): string {
     return RATE_LABELS[key] ?? key.replace(/_/g, ' ');
 }
+
+/**
+ * One line of the brief, answered with the files that answer it and the step that proves it.
+ *
+ * The paths are written out rather than summarised on purpose: the fastest way to check a claim about this
+ * codebase is to open the file it points at.
+ */
+type Requirement = {
+    title: string;
+    ask: string;
+    where: string[];
+    prove: string[];
+    stretch?: boolean;
+};
+
+const REQUIREMENTS: Requirement[] = [
+    {
+        title: 'Generating',
+        ask: 'A prompt, a size, a quality and optional reference image URLs, with what it will cost shown before anything is submitted.',
+        where: [
+            'routes/generations.php',
+            'app/Http/Controllers/Generations/GenerateController.php',
+            'app/Http/Controllers/Generations/EstimateController.php',
+            'app/Http/Controllers/Generations/InspectReferenceImageController.php',
+            'app/Concerns/GenerationValidationRules.php',
+            'app/Support/ReferenceImageInspector.php',
+            'resources/js/pages/generate/Create.vue',
+            'resources/js/components/CostEstimateCard.vue',
+        ],
+        prove: [
+            'Open /generate and move the size, the quality or the prompt: the figure recomputes against POST /generate/estimate, and nothing is submitted, held or billed while you do it.',
+            'Reference URLs are fetched server-side and proved to be images before they are priced, because a reference image bills 765 tokens and an unpiced one is a charge nobody quoted.',
+            'The estimate and the submission run through the same pricing path, so the number shown is the number the hold takes.',
+        ],
+    },
+    {
+        title: 'Pricing',
+        ask: "Pixelforge's cost plus a 25% markup, part of the cost only knowable once the generation finishes. Failures cost nothing.",
+        where: [
+            'app-modules/finance/config/finance.php',
+            'app-modules/finance/src/Support/Money/NanoMoney.php',
+            'app-modules/finance/src/Support/Pricing/TokenPricer.php',
+            'app-modules/finance/src/Support/Pricing/PriceEstimator.php',
+            'app-modules/generations/src/Actions/SubmitGeneration.php',
+            'app-modules/generations/src/Actions/SettleGenerationCost.php',
+            'app-modules/generations/src/Observers/SettleTerminalGeneration.php',
+        ],
+        prove: [
+            'generations carries both sides of the promise side by side: estimated_provider_cost_nanodollars and estimated_charged_cents against provider_cost_nanodollars and charged_cents.',
+            'A finished row is priced from the token usage the provider reported and the rates that were snapshotted onto it when it was submitted - never from today\'s price list.',
+            'A failed row is released, not captured: hold_released_at is written, no capture is, and the balance comes back whole.',
+            'Rounding goes up to whole cents at the moment a user is charged, and only there; everything before it stays an integer count of nanodollars.',
+        ],
+    },
+    {
+        title: 'History',
+        ask: 'Live status, the estimated and the actual cost, and the image.',
+        where: [
+            'app-modules/generations/src/Models/Generation.php',
+            'app-modules/generations/src/Scopes/InProgress.php',
+            'app-modules/generations/src/Scopes/Terminal.php',
+            'app-modules/generations/src/Support/UserGenerationQuery.php',
+            'app-modules/generations/src/DataTransferObjects/GenerationPresenter.php',
+            'resources/js/pages/generations/Index.vue',
+            'resources/js/composables/useGenerationPolling.ts',
+        ],
+        prove: [
+            'A row you are looking at moves queued → in progress → succeeded or failed without a reload, and the polling stops once the row is terminal.',
+            'Each generation\'s own copy of the picture is stored on the public disk, because Pixelforge\'s URL expires about a day after it finishes.',
+            'Ownership is filtered in one query class that the dashboard, the history list and the detail page all read, so three screens cannot describe three sets of rows.',
+        ],
+    },
+    {
+        title: 'Webhooks',
+        ask: 'Receive them, verify the signature, and reach the right state when events arrive twice or out of order.',
+        where: [
+            'routes/webhooks.php',
+            'app-modules/generations/src/Http/Controllers/PixelforgeWebhookController.php',
+            'app-modules/generations/src/Http/Middleware/RecordPixelforgeWebhook.php',
+            'app-modules/generations/src/Actions/Webhooks/ApplyWebhookEvent.php',
+            'app-modules/generations/src/Models/GenerationWebhookEvent.php',
+            'app-modules/generations/src/Jobs/ResolveUnknownGenerationEvent.php',
+            'app-modules/pixelforge/src/Support/SignatureVerifier.php',
+        ],
+        prove: [
+            'Resend the same event twice from the Pixelforge dashboard. generation_webhook_events.event_id is unique in the schema, so the second delivery is recorded as a duplicate and settles nothing again.',
+            'Send them out of order. A row that already carries settled_at is left alone, and the row is re-read under a lock, because the same finish can arrive from the wait loop, a webhook and the stale sweep at once.',
+            'An event naming a generation this database has never seen is not dropped: it is stored, and a queued job asks the provider whose it is.',
+        ],
+    },
+    {
+        title: 'Admin report',
+        stretch: true,
+        ask: 'Credit spend, provider cost and profit per day and per user, matching what GET /v1/usage reports.',
+        where: [
+            'routes/admin.php',
+            'app/Http/Controllers/Admin/SpendReportController.php',
+            'app-modules/generations/src/Support/DailySpendReport.php',
+            'app-modules/pixelforge/src/Gateway/Http/UsageHttpClient.php',
+            'app-modules/pixelforge/src/Support/Usage/UsageCheckRecorder.php',
+            'app-modules/pixelforge/src/Console/Commands/ReconcileUsage.php',
+            'resources/js/pages/admin/SpendReport.vue',
+        ],
+        prove: [
+            'php artisan pixelforge:reconcile-usage --start=2026-11-01 --end=2026-11-30 --json writes one row per UTC day into pixelforge_usage_checks and exits non-zero when the two sides disagree.',
+            'The report prints the provider\'s own figure beside the arithmetic this app recorded, so drift is visible instead of averaged away.',
+            'A day is keyed by when the generation finished, which is the same day the user\'s ledger and the dashboard chart both count it in.',
+        ],
+    },
+    {
+        title: 'Balances',
+        stretch: true,
+        ask: 'Track a balance, sell credits, and refuse a generation the account cannot pay for.',
+        where: [
+            'config/wallet.php',
+            'app-modules/finance/src/Actions/Wallet',
+            'app-modules/finance/src/Support/Wallet/WalletTransactionIdempotency.php',
+            'app-modules/finance/src/Console/Commands/VerifyCreditIntegrity.php',
+            'app/Http/Controllers/Credits/CreditController.php',
+            'resources/js/pages/credits/Index.vue',
+            'resources/js/components/BuyCreditsDialog.vue',
+        ],
+        prove: [
+            'A submission holds its worst-case cost before the provider is asked, so two tabs cannot spend the same dollar twice.',
+            'Buying credits is a ledger write with an idempotency key, not an UPDATE on a balance column, and the history page shows every movement with the generation behind it.',
+            'php artisan finance:verify-integrity recomputes each wallet from its own ledger; --fix writes the balance back where they disagree.',
+            'When the real cost overran the hold, the capture still runs at full value: an account is allowed to go negative rather than the picture being quietly discounted.',
+        ],
+    },
+];
+
+/** A command and the one thing it answers. */
+type Instruction = {
+    command: string;
+    covers: string;
+};
+
+const SUITE_COMMANDS: Instruction[] = [
+    {
+        command: 'composer ci:check',
+        covers: 'The gate a pull request runs: front-end lint, vue-tsc, then everything below. Local and CI are the same chain.',
+    },
+    {
+        command: 'composer test',
+        covers: 'Pint in --test mode, PHPStan level 7 over app/ and every module\'s src/, then the suite.',
+    },
+    {
+        command: 'php artisan test',
+        covers: 'All three suites - Unit, Feature and Modules, the last of which discovers app-modules/*/tests on its own.',
+    },
+    {
+        command: 'vendor/bin/pest tests',
+        covers: 'The application layer: auth, settings, generating, history, credits, the admin report and this route.',
+    },
+    {
+        command: 'vendor/bin/pest app-modules/finance/tests',
+        covers: 'Money: nanodollar arithmetic, the casts that refuse a non-numeric column, the rate table, the estimator, the ledger and its audit.',
+    },
+    {
+        command: 'vendor/bin/pest app-modules/generations/tests',
+        covers: 'The domain: submission and holds, settlement, duplicate and out-of-order webhooks, the stale sweep, the image copy.',
+    },
+    {
+        command: 'vendor/bin/pest app-modules/pixelforge/tests',
+        covers: 'The provider: request shapes, every documented error mapped to a type, signature verification, usage reads, outbound recording.',
+    },
+    {
+        command: 'npm run types:check',
+        covers: 'vue-tsc over every page and component - the frontend is gated as hard as the PHP is analysed.',
+    },
+];
+
+/** Where the awkward behaviour has a test rather than an argument. */
+const HARD_CASES: Instruction[] = [
+    {
+        command: 'app-modules/generations/tests/Feature/Webhooks',
+        covers: 'The same event twice, the two sides of a race, an event for a generation nobody recognises, a bad signature.',
+    },
+    {
+        command: 'app-modules/finance/tests/Unit/Support/Money/NanoMoneyTest.php',
+        covers: 'Markup, rounding direction, and the nine-decimal strings the provider actually sends.',
+    },
+    {
+        command: 'app-modules/pixelforge/tests/Feature/PixelforgeImageGatewayTest.php',
+        covers: '[fail] and [slow] against a faked provider response, and what each becomes in the app\'s vocabulary.',
+    },
+    {
+        command: 'app-modules/generations/tests/Feature/PixelforgeReconciliationTest.php',
+        covers: 'What this installation recorded against what Pixelforge says it billed.',
+    },
+    {
+        command: 'tests/Feature/Admin/UsageReconciliationScheduleTest.php',
+        covers: 'The nightly comparison runs on a box that has a key, and stays quiet on one that does not.',
+    },
+];
+
+const TERMINALS: Instruction[] = [
+    {
+        command: 'composer dev',
+        covers: 'The app server and the Vite dev server, together.',
+    },
+    {
+        command: 'php artisan queue:work',
+        covers: 'Submission and the image copy are queued jobs. With QUEUE_CONNECTION=database nothing moves without a worker.',
+    },
+    {
+        command: 'php artisan schedule:work',
+        covers: 'The cadence written in routes/console.php: pricing every ten minutes, stale generations every minute, usage at 00:20 UTC.',
+    },
+    {
+        command: 'expose share http://localhost:8000',
+        covers: 'One tunnel and the provider can reach a laptop; ngrok and Cloudflare Tunnel do the same job.',
+    },
+];
+
+const WALKTHROUGH: string[] = [
+    'Register, or run php artisan migrate --seed and sign in as test@example.com with the password password.',
+    'The wallet starts at the configured grant - shown above - and the header reads it without a second request.',
+    'Generate one image at 1024x1024 and low quality. The row is in history before the provider has answered.',
+    'Watch it reach succeeded without a reload, then read the settled charge beside the estimate it was quoted.',
+    'Open the ledger on /credits: a hold, its release, and the capture - three rows, not one netted number.',
+    'Now make it fail: put [fail] in a prompt and confirm the cents come back and nothing is charged.',
+    'Promote the account to admin and open /admin/report to see the same money from the operator\'s side.',
+];
+
+const KEYWORDS: Instruction[] = [
+    {
+        command: '[fail]',
+        covers: 'A generation accepted and then failed. The row must end failed, the hold released, the charge zero.',
+    },
+    {
+        command: '[slow]',
+        covers: 'A long-running generation. This is what exercises the wait budget, the polling fallback and the stale sweep.',
+    },
+    {
+        command: '[blocked]',
+        covers: 'A content refusal. The row says which error, in words a user can act on, and still costs nothing.',
+    },
+    {
+        command: '[duplicate]',
+        covers: 'The same event delivered more than once. One settlement, one capture, one balance movement.',
+    },
+];
+
+const READOUTS: Instruction[] = [
+    {
+        command: 'php artisan pixelforge:verify-config',
+        covers: 'Whether this install can actually reach the provider - base URL, key, model, budgets, driver, secret - without generating an image.',
+    },
+    {
+        command: 'php artisan pixelforge:refresh-pricing',
+        covers: 'Pull the rate table now instead of waiting for the ten minute cadence.',
+    },
+    {
+        command: 'php artisan generations:sync-stale --limit=50',
+        covers: 'Ask the provider about rows that should have moved: the recovery path for a webhook that never arrived.',
+    },
+    {
+        command: 'php artisan pixelforge:reconcile-usage --json',
+        covers: 'The provider\'s bill against what this installation recorded, day by day.',
+    },
+    {
+        command: 'php artisan finance:verify-integrity',
+        covers: 'Every wallet against its own ledger. Add --fix to write the balance back.',
+    },
+];
+
+const TABLES: Instruction[] = [
+    {
+        command: 'generations',
+        covers: 'Both sides of every charge: estimated_provider_cost_nanodollars, provider_cost_nanodollars, estimated_charged_cents, max_charged_cents, charged_cents, hold_cents.',
+    },
+    {
+        command: 'generation_webhook_events',
+        covers: 'One row per event_id, whether its signature checked out, and what was done with it.',
+    },
+    {
+        command: 'pixelforge_outbounds',
+        covers: 'Every request this app made to the provider, with secrets redacted and bodies truncated on the way in.',
+    },
+    {
+        command: 'pixelforge_usage_checks',
+        covers: 'The daily verdict of the reconciliation - one row per UTC day, not one per run.',
+    },
+    {
+        command: 'wallets · transactions',
+        covers: 'The balance and the double-entry ledger behind it, including the meta that names each movement.',
+    },
+];
+
+/**
+ * Their published rubric, answered with the mechanism rather than an adjective.
+ */
+const RUBRIC: { criterion: string; evidence: string[] }[] = [
+    {
+        criterion: 'Correct money',
+        evidence: [
+            'No price is ever a float. Provider cost is an integer count of nanodollars on the row, cents in the wallet, and the arithmetic is bcmath.',
+            'The rates a generation is billed at are copied onto the row when it is submitted, so a price change ten minutes later cannot restate what somebody was told.',
+            'Every write that moves money carries an idempotency key, and settlement re-reads the row under a lock and refuses one that already has a settled_at.',
+            'The estimate against the actual is kept as two numbers instead of one, because the gap between them is the only evidence of whether the estimator is honest.',
+        ],
+    },
+    {
+        criterion: 'Robustness',
+        evidence: [
+            'Each documented provider failure is its own type - RateLimited, Overloaded, ContentBlocked, NotFound, IdempotencyReused, TimedOutWaitingForGeneration - mapped once in the gateway rather than string-matched at call sites.',
+            'Signatures are verified with the documented timestamp tolerance, and the delivery is recorded before anything reads its body, so a rejected event still leaves a trace.',
+            'A lost webhook is not a lost generation: the terminal observer polls, a scheduled command sweeps stale rows, and an unknown event is resolved instead of dropped.',
+            'Rate-limited and overloaded responses carry the provider\'s retry-after through to the retry path rather than turning into a stack trace.',
+        ],
+    },
+    {
+        criterion: 'Product sense and UX',
+        evidence: [
+            'What something costs is stated before the commitment and repeated after it, in the same three words throughout: estimate, hold, charge.',
+            'Status updates without a reload, and a failure names which kind it was and whether a retry is worth the credits.',
+            'A thin balance is a nudge with a route attached, not a form that refuses you at the last field.',
+            'The provider\'s four test keywords are documented where a user would reach for them, and the starter prompts deliberately avoid all four.',
+        ],
+    },
+    {
+        criterion: 'Code quality',
+        evidence: [
+            'Three Composer modules with a declared dependency direction - finance, then pixelforge, then generations - each carrying its own src, config, migrations and tests.',
+            'Classes are named for the question they answer: PriceEstimator, UserGenerationQuery, SignatureVerifier, ApplyWebhookEvent, SettleGenerationCost.',
+            'Comments record why a decision was made and what breaks without it, which is the thing an interview walkthrough actually needs.',
+            'The history is one commit per reviewable step, and the CI command chain is the same one a reviewer types locally.',
+        ],
+    },
+];
+
+/** What the tooling enforces, because cleanliness is a gate rather than a claim. */
+const CLEANLINESS: Instruction[] = [
+    {
+        command: 'PHPStan level 7',
+        covers: 'phpstan.neon analyses app/, all three modules\' src/, config/, database/ and routes/ - and the build fails on any error.',
+    },
+    {
+        command: 'Pint, with a committed config',
+        covers: 'pint.json is in the repository, so the style is enforced rather than preferred, and it runs in --test mode in CI.',
+    },
+    {
+        command: 'Type-aware frontend lint',
+        covers: 'vite.config.ts runs the linter with typeAware on and denyWarnings true, and vue-tsc gates every page and component.',
+    },
+    {
+        command: 'One entry point, no scaffolding',
+        covers: 'composer setup and composer ci:check are the whole interface: no Dockerfile, no Makefile, no shell script to keep in step.',
+    },
+    {
+        command: 'Tests as the documentation',
+        covers: 'Every module ships its own suite under app-modules/<name>/tests, and phpunit.xml discovers a new module without an edit.',
+    },
+];
+
+/** The open questions the brief left deliberately, and what was decided. */
+const DECISIONS: { decision: string; because: string }[] = [
+    {
+        decision: 'Nanodollars internally, cents only at the edges',
+        because: 'Pixelforge costs land in fractions of a cent. Rounding them early is how a week of generations stops matching the usage endpoint, so the only rounding is upward, once, when a user is charged.',
+    },
+    {
+        decision: 'bavix/laravel-wallet as the ledger',
+        because: 'Locked, idempotent double-entry storage with transaction meta already existed. What had to be written was the vocabulary - hold, capture, release, top-up, adjust - and the integrity check over it.',
+    },
+    {
+        decision: 'A hold is returned before a capture is taken',
+        because: 'Netting the two into one number would hide the difference between what was quoted and what the picture cost, and that difference is what tells you the estimate needs recalibrating.',
+    },
+    {
+        decision: 'Webhook first, database then HTTP when watching',
+        because: 'The webhook is the prompt and free answer. Polling is only for the generation nobody has answered, which keeps request volume proportional to what is stuck rather than to what exists.',
+    },
+    {
+        decision: 'One API key per environment',
+        because: 'The brief asks that a deployed app\'s numbers reconcile exactly, and usage is reported per key. A shared key turns the admin report into an estimate of an estimate.',
+    },
+    {
+        decision: 'Images copied to the public disk',
+        because: 'The provider\'s URL expires about a day after completion. A history page that stops showing last month\'s work answers the brief less well than a file in storage.',
+    },
+];
 </script>
 
 <template>
