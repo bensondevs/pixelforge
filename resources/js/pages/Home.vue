@@ -2,6 +2,7 @@
 import type { HomeFacts } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { BadgeCheck, CircleAlert, ExternalLink } from '@lucide/vue';
+import { Badge } from '@/components/ui/badge';
 import { usd } from '@/lib/money';
 import { report as adminReport } from '@/routes/admin';
 import { index as credits } from '@/routes/credits';
@@ -11,6 +12,21 @@ import { dashboard, login, register } from '@/routes';
 defineProps<{
     facts: HomeFacts;
 }>();
+
+/**
+ * The public repository, because almost every claim on this page is a file a reader can open.
+ *
+ * Paths are written the way they read in an editor - `app-modules/finance/src/...` - and turned into a
+ * GitHub URL here rather than sixty times in the markup, so host and branch live in one constant. A final
+ * segment with an extension is a file and gets `blob`; without one it is a directory and gets `tree`.
+ */
+const REPO = 'https://github.com/bensondevs/pixelforge';
+
+function sourceUrl(path: string): string {
+    const kind = path.split('/').at(-1)?.includes('.') ? 'blob' : 'tree';
+
+    return `${REPO}/${kind}/main/${path}`;
+}
 
 /**
  * The provider's rate keys, spelled the way a person reads them.
@@ -868,6 +884,346 @@ const DECISIONS: { decision: string; because: string }[] = [
                         >app-modules/finance/config/finance.php</code
                     >.
                 </p>
+            </section>
+
+            <section
+                id="requirements"
+                class="space-y-6 border-t border-border pt-12"
+            >
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >02</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        What the brief asked, and where it lives
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    Four required deliverables and two stretch goals. Each one
+                    names the files that answer it - every path a link into the
+                    public repository - and the steps that prove it, in the order
+                    a reviewer would take them.
+                </p>
+
+                <div class="grid gap-4">
+                    <article
+                        v-for="(requirement, index) in REQUIREMENTS"
+                        :key="requirement.title"
+                        class="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6"
+                    >
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <h3
+                                class="flex items-baseline gap-3 text-base font-semibold tracking-tight"
+                            >
+                                <span
+                                    class="font-mono text-xs text-muted-foreground tabular-nums"
+                                    >{{
+                                        String(index + 1).padStart(2, '0')
+                                    }}</span
+                                >
+                                {{ requirement.title }}
+                            </h3>
+                            <Badge
+                                :variant="
+                                    requirement.stretch
+                                        ? 'outline'
+                                        : 'secondary'
+                                "
+                                class="font-normal"
+                            >
+                                {{
+                                    requirement.stretch
+                                        ? 'Stretch goal'
+                                        : 'Required'
+                                }}
+                            </Badge>
+                        </div>
+
+                        <p
+                            class="max-w-3xl text-sm leading-6 text-muted-foreground"
+                        >
+                            {{ requirement.ask }}
+                        </p>
+
+                        <div class="space-y-2">
+                            <p
+                                class="text-xs tracking-[0.12em] text-muted-foreground uppercase"
+                            >
+                                Where it lives
+                            </p>
+                            <ul class="flex flex-wrap gap-1.5">
+                                <li
+                                    v-for="path in requirement.where"
+                                    :key="path"
+                                >
+                                    <a
+                                        :href="sourceUrl(path)"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        class="inline-flex items-center gap-1.5 rounded bg-muted px-1.5 py-1 font-mono text-xs break-all text-muted-foreground transition-colors hover:text-foreground"
+                                    >
+                                        {{ path }}
+                                        <ExternalLink class="size-3 shrink-0" />
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="space-y-2 border-t border-border pt-4">
+                            <p
+                                class="text-xs tracking-[0.12em] text-muted-foreground uppercase"
+                            >
+                                How to prove it
+                            </p>
+                            <ol class="space-y-2">
+                                <li
+                                    v-for="(
+                                        step, stepIndex
+                                    ) in requirement.prove"
+                                    :key="step"
+                                    class="flex gap-3 text-sm leading-6"
+                                >
+                                    <span
+                                        class="font-mono text-xs leading-6 text-muted-foreground tabular-nums"
+                                        >{{ stepIndex + 1 }}</span
+                                    >
+                                    <span
+                                        class="text-muted-foreground"
+                                        >{{ step }}</span
+                                    >
+                                </li>
+                            </ol>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section id="checks" class="space-y-6 border-t border-border pt-12">
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >03</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        The checks that already run
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    The suite is the shortest argument in the repository, and the
+                    first command below is the one the pull request runs - so
+                    nothing here asks a reviewer to trust a claim about a green
+                    build.
+                </p>
+
+                <ul
+                    class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2"
+                >
+                    <li
+                        v-for="check in SUITE_COMMANDS"
+                        :key="check.command"
+                        class="bg-card p-5"
+                    >
+                        <p class="font-mono text-[13px] break-all">
+                            <span class="select-none text-primary">$</span>
+                            {{ check.command }}
+                        </p>
+                        <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                            {{ check.covers }}
+                        </p>
+                    </li>
+                </ul>
+
+                <div class="space-y-3">
+                    <h3 class="text-sm font-semibold tracking-tight">
+                        Where the awkward behaviour has a test rather than an
+                        argument
+                    </h3>
+                    <ul
+                        class="divide-y divide-border overflow-hidden rounded-lg border border-border"
+                    >
+                        <li
+                            v-for="hard in HARD_CASES"
+                            :key="hard.command"
+                            class="flex flex-col gap-1 bg-card p-4 sm:flex-row sm:items-baseline sm:gap-6"
+                        >
+                            <a
+                                :href="sourceUrl(hard.command)"
+                                target="_blank"
+                                rel="noreferrer"
+                                class="font-mono text-xs break-all hover:underline"
+                                >{{ hard.command }}</a
+                            >
+                            <span class="text-sm leading-6 text-muted-foreground"
+                                >{{ hard.covers }}</span
+                            >
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section
+                id="walkthrough"
+                class="space-y-6 border-t border-border pt-12"
+            >
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >04</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        Driving it by hand
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    Submission and the image copy are queued jobs, three things
+                    are on a schedule, and webhooks need a hostname the provider
+                    can reach - so the build wants four terminals before the
+                    five-minute path works.
+                </p>
+
+                <ul
+                    class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2"
+                >
+                    <li
+                        v-for="terminal in TERMINALS"
+                        :key="terminal.command"
+                        class="bg-card p-5"
+                    >
+                        <p class="font-mono text-[13px] break-all">
+                            <span class="select-none text-primary">$</span>
+                            {{ terminal.command }}
+                        </p>
+                        <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                            {{ terminal.covers }}
+                        </p>
+                    </li>
+                </ul>
+
+                <ol class="space-y-3">
+                    <li
+                        v-for="(step, stepIndex) in WALKTHROUGH"
+                        :key="step"
+                        class="flex gap-4 text-sm leading-6"
+                    >
+                        <span
+                            class="flex size-5 shrink-0 items-center justify-center rounded border border-border font-mono text-[11px] leading-none text-muted-foreground tabular-nums"
+                            >{{ stepIndex + 1 }}</span
+                        >
+                        <span class="max-w-3xl text-muted-foreground">{{
+                            step
+                        }}</span>
+                    </li>
+                </ol>
+            </section>
+
+            <section
+                id="misbehave"
+                class="space-y-6 border-t border-border pt-12"
+            >
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >05</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        Making the provider misbehave on purpose
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    Pixelforge documents four words that change what a generation
+                    does. They are the cheapest way to watch the money move under
+                    pressure, and they are the same four the history page lists -
+                    one list, not two that can drift apart.
+                </p>
+
+                <ul
+                    class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2"
+                >
+                    <li
+                        v-for="keyword in KEYWORDS"
+                        :key="keyword.command"
+                        class="bg-card p-5"
+                    >
+                        <p class="font-mono text-[13px] text-primary">
+                            {{ keyword.command }}
+                        </p>
+                        <p class="mt-2 text-sm leading-6 text-muted-foreground">
+                            {{ keyword.covers }}
+                        </p>
+                    </li>
+                </ul>
+
+                <div class="grid gap-8 lg:grid-cols-2">
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold tracking-tight">
+                            Artisan read-outs
+                        </h3>
+                        <p class="text-sm leading-6 text-muted-foreground">
+                            Each answers a question the UI cannot, and none of
+                            them generates an image.
+                        </p>
+                        <ul class="space-y-2">
+                            <li
+                                v-for="readout in READOUTS"
+                                :key="readout.command"
+                                class="rounded-lg border border-border bg-card p-4"
+                            >
+                                <p class="font-mono text-[13px] break-all">
+                                    <span
+                                        class="select-none text-primary"
+                                        >$</span
+                                    >
+                                    {{ readout.command }}
+                                </p>
+                                <p
+                                    class="mt-1.5 text-sm leading-6 text-muted-foreground"
+                                >
+                                    {{ readout.covers }}
+                                </p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold tracking-tight">
+                            What to look at in the database
+                        </h3>
+                        <p class="text-sm leading-6 text-muted-foreground">
+                            One sqlite file, and every figure named below is a
+                            column rather than a derived number - which is what
+                            makes a disagreement visible.
+                        </p>
+                        <ul
+                            class="divide-y divide-border overflow-hidden rounded-lg border border-border"
+                        >
+                            <li
+                                v-for="table in TABLES"
+                                :key="table.command"
+                                class="bg-card p-4"
+                            >
+                                <p class="font-mono text-[13px]">
+                                    {{ table.command }}
+                                </p>
+                                <p
+                                    class="mt-1.5 text-sm leading-6 text-muted-foreground"
+                                >
+                                    {{ table.covers }}
+                                </p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </section>
         </div>
     </div>
