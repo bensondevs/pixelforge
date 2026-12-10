@@ -24,6 +24,10 @@ export type GenerationQualityValue = 'low' | 'medium' | 'high';
  * still held. The presenter decides which picture to show, so `image.expired` is the only case a
  * page has to label: a url that once existed and no longer resolves. `prompt` and `referenceImages`
  * are the row's own words: what was asked for, in the order it was attached.
+ *
+ * `createdAt` is when the row was written and `completedAt` when the provider said the picture was
+ * done - both ISO-8601 with an offset, so a page formats them in the reader's zone. A null
+ * `completedAt` means the generation has not finished, not that it finished at an unknown time.
  */
 export type GenerationRow = {
     uuid: string;
@@ -32,6 +36,8 @@ export type GenerationRow = {
     status: GenerationStatusValue;
     statusLabel: string;
     inProgress: boolean;
+    createdAt: string | null;
+    completedAt: string | null;
     size: GenerationSizeValue;
     sizeLabel: string;
     quality: GenerationQualityValue;

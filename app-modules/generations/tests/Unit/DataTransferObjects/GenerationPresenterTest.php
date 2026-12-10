@@ -147,3 +147,32 @@ it('carries what the user actually asked for, which is the only part of a row a 
     expect($presented['prompt'])->toBe('a red fox on a roof')
         ->and($presented['referenceImages'])->toBe(['https://example.test/fox.png']);
 });
+
+it('dates the row so a list can say how long ago it happened', function () {
+    $asked = now()->subHours(5);
+
+    $row = generation(['completed_at' => $asked->addMinutes(41)]);
+
+    // Written on the instance rather than through the helper because `created_at` is not in the model's
+    // fillable list - a saved row gets it from the insert, and this is the same attribute Eloquent would
+    // have set, arriving the same way.
+    $row->created_at = $asked;
+
+    $presented = GenerationPresenter::for($row)->toArray();
+
+    // Both leave as ISO-8601, the spelling every other timestamp in this app uses, because a page formats
+    // them in the reader's own zone and cannot do that with a zone-less string.
+    expect($presented['createdAt'])->toBe($asked->format(DATE_ATOM))
+        ->and($presented['completedAt'])->toBe($row->completed_at->format(DATE_ATOM));
+});
+
+it('says nothing about when a row that never finished was done', function () {
+    $presented = GenerationPresenter::for(generation([
+        'status' => GenerationStatus::Queued,
+    ]))->toArray();
+
+    // A null here is not "long ago", it is "has not happened", and a gallery that turned it into today's
+    // date would put an unfinished generation at the top as though it had just landed.
+    expect($presented['completedAt'])->toBeNull()
+        ->and($presented['createdAt'])->toBeNull();
+});

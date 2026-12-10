@@ -24,7 +24,9 @@ use PromptEdit\Generations\Models\Generation;
  *
  * The prompt and the reference urls travel with the row because they are the only part of a generation
  * a person recognises: a history page that lists money and statuses describes what happened to twenty
- * requests without saying what any of them were.
+ * requests without saying what any of them were. The row's own clock travels with it for the same
+ * reason - a gallery that cannot say when a picture landed cannot put it beside the one from five minutes
+ * ago, and neither timestamp is guessable from anything else in the row.
  */
 final readonly class GenerationPresenter
 {
@@ -49,6 +51,11 @@ final readonly class GenerationPresenter
             'status' => $status->value,
             'statusLabel' => $status->label(),
             'inProgress' => $status->isInProgress(),
+            // Both leave as ISO-8601 with the offset, the spelling `CreditLedgerEntry` uses, so a page
+            // formats them in the reader's zone instead of reading UTC to the second as local time. A
+            // null `completedAt` is not "long ago": it is a row that has not finished.
+            'createdAt' => $this->generation->created_at?->format(DATE_ATOM),
+            'completedAt' => $this->generation->completed_at?->format(DATE_ATOM),
             'size' => $this->generation->size->value,
             'sizeLabel' => $this->generation->size->label(),
             'quality' => $this->generation->quality->value,
