@@ -18,7 +18,9 @@ withDefaults(defineProps<Props>(), {
     <AppShell variant="header">
         <AppHeader :breadcrumbs="breadcrumbs" />
         <AppContent variant="header">
-            <slot />
+            <div class="flex min-w-0 flex-1 flex-col px-4 py-6 md:px-6">
+                <slot />
+            </div>
         </AppContent>
         <Toaster />
     </AppShell>
