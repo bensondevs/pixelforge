@@ -53,16 +53,10 @@ final readonly class PixelforgeImageGateway implements ImageGateway
     ) {}
 
     /**
-     * @param ImageProvider $provider
-     * @param string $model
-     * @param string $prompt
-     * @param array<Image> $attachments
-     * @param string|null $size
-     * @param 'low'|'medium'|'high'|null $quality
-     * @param int|null $timeout
-     * @param array<string, mixed> $providerOptions
+     * @param  array<Image>  $attachments
+     * @param  'low'|'medium'|'high'|null  $quality
+     * @param  array<string, mixed>  $providerOptions
      *
-     * @return ImageResponse
      * @throws GenerationFailed
      * @throws ProviderConnectionException
      * @throws RequestException
