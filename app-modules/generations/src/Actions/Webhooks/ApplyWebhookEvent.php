@@ -63,7 +63,7 @@ final readonly class ApplyWebhookEvent
 
         $state ??= $this->state($delivery);
 
-        if ($state === null) {
+        if (! $state instanceof PixelforgeGeneration) {
             return $this->unmatched(
                 $delivery,
                 error: "The Pixelforge event [{$delivery->event_id}] carries no generation this app can price.",

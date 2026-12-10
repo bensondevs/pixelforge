@@ -9,12 +9,14 @@ use Illuminate\Support\Facades\Queue;
 use PromptEdit\Finance\Actions\Wallet\HoldCredits;
 use PromptEdit\Finance\Tests\Feature\CreditIntegrityTestCase;
 use PromptEdit\Finance\Tests\Support\CreditFixture;
+use PromptEdit\Generations\Actions\Webhooks\ApplyWebhookEvent;
 use PromptEdit\Generations\Enums\GenerationStatus;
 use PromptEdit\Generations\Enums\WebhookOutcome;
 use PromptEdit\Generations\Models\Generation;
 use PromptEdit\Generations\Models\GenerationWebhookEvent;
 use PromptEdit\Generations\Tests\Support\GenerationPayload;
 use PromptEdit\Generations\Tests\Support\SignedDelivery;
+use PromptEdit\Pixelforge\DataTransferObjects\Generations\Generation as PixelforgeGeneration;
 
 uses(CreditIntegrityTestCase::class);
 
@@ -257,4 +259,37 @@ it('gives the whole hold back and bills nothing for a generation Pixelforge says
 
     $this->assertSame(1_000, CreditFixture::availableCents($user));
     $this->assertSame([['top_up', 1_000], ['hold', -16], ['hold_release', 16]], CreditFixture::ledger($user));
+});
+
+it('accepts the provider object the ingest path hands it rather than only the stored receipt', function () {
+    // `ApplyWebhookEvent` names two classes Generation: the row this app owns, and the provider's own
+    // object. What it is handed is the second - the controller has already read the payload once, and a
+    // delivery it could not read is refused before this code is reached - so a guard written against the
+    // first refuses every authenticated delivery without an exception anywhere: the row keeps its hold,
+    // the receipt says `unmatched`, and Pixelforge is asked to retry an event that will never be taken.
+    // Asserted on the action rather than the endpoint because a 202 cannot tell a wrong type guard from a
+    // genuinely unknown generation; only the money says whether the delivery was read at all.
+    $generation = heldForWebhook($user = $this->fundedUser(1_000), [
+        'provider_generation_id' => GenerationPayload::PROVIDER_GENERATION_ID,
+    ]);
+
+    $event = succeededEvent($generation);
+
+    $receipt = GenerationWebhookEvent::factory()->create([
+        'event_id' => $event['id'],
+        'payload' => $event,
+    ]);
+
+    $outcome = app(ApplyWebhookEvent::class)(
+        delivery: $receipt,
+        state: PixelforgeGeneration::fromResponse($event['data']['object']),
+    );
+
+    expect($outcome)->toBe(WebhookOutcome::Applied)
+        ->and($receipt->fresh()?->applied_at)->not->toBeNull()
+        ->and($receipt->fresh()?->generation_id)->toBe($generation->getKey())
+        ->and($generation->fresh()?->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->fresh()?->charged_cents)->toBe(WEBHOOK_CHARGED_CENTS);
+
+    $this->assertSame(1_000 - WEBHOOK_CHARGED_CENTS, CreditFixture::availableCents($user));
 });
