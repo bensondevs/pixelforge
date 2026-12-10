@@ -1,15 +1,17 @@
 /**
- * The five `CreditTransactionType` cases, kept in step with
+ * The six `CreditTransactionType` cases, kept in step with
  * `PromptEdit\Finance\Enums\CreditTransactionType`.
  *
  * A `hold` takes money out and a `hold_release` puts it back when the generation failed; a
- * `capture` is the hold turning into a real charge.
+ * `capture` is the hold turning into a real charge. A `signup` credit is the starter balance a
+ * brand new account is opened with, which is not a purchase and so is not a `top_up`.
  */
 export type CreditTransactionType =
     | 'hold'
     | 'hold_release'
     | 'capture'
     | 'top_up'
+    | 'signup'
     | 'adjustment';
 
 /**

@@ -25,6 +25,12 @@ enum CreditTransactionType: string
 
     case TopUp = 'top_up';
 
+    /**
+     * The starter credit a brand new account is opened with, before anybody has
+     * bought anything - which is why it is not a `top_up`.
+     */
+    case Signup = 'signup';
+
     case Adjustment = 'adjustment';
 
     /**
@@ -63,6 +69,7 @@ enum CreditTransactionType: string
             self::HoldRelease => 'Hold release',
             self::Capture => 'Charge',
             self::TopUp => 'Purchase',
+            self::Signup => 'Welcome credit',
             self::Adjustment => 'Adjustment',
         };
     }
