@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8ca11b3f0212528febd8394d88f47720",
+    "content-hash": "26dcf98ee7cd4ee6f4477bd38fb10408",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -4591,13 +4591,13 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/finance",
-                "reference": "1031b34feaa63dbf5bc9cbf1b58c29b33d5d20c5"
+                "reference": "109e5ab01f3ac96a729b6cf37e2226f7b82046bc"
             },
             "require": {
                 "bensondevs/supercharged-enums": "^0.2.0",
                 "ext-bcmath": "*",
                 "illuminate/support": "^13.0",
-                "php": "^8.3"
+                "php": "^8.4.1"
             },
             "type": "library",
             "extra": {
@@ -4630,12 +4630,12 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/generations",
-                "reference": "694687daf462c47150f40b8d83c3a0d1a78f0a12"
+                "reference": "1968a6ca9559131ae4032b0998048c0e8d2989ca"
             },
             "require": {
                 "bensondevs/supercharged-enums": "^0.2.0",
                 "laravel/ai": "^1.6",
-                "php": "^8.3",
+                "php": "^8.4.1",
                 "promptedit/finance": "*",
                 "promptedit/pixelforge": "*"
             },
@@ -4670,12 +4670,15 @@
             "dist": {
                 "type": "path",
                 "url": "app-modules/pixelforge",
-                "reference": "db8f25cd4e7288ad8e27ee6222c501d7c0524e26"
+                "reference": "a338c886c1f79e3cb8b34331a37c08d24dc37a1c"
             },
             "require": {
                 "bensondevs/supercharged-enums": "^0.2.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
                 "laravel/ai": "^1.6",
-                "php": "^8.3",
+                "php": "^8.4.1",
                 "promptedit/finance": "*"
             },
             "type": "library",
@@ -12918,7 +12921,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3",
+        "php": "^8.4.1",
         "ext-bcmath": "*"
     },
     "platform-dev": [],
