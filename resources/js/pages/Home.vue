@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { HomeFacts } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
-import { BadgeCheck, CircleAlert, ExternalLink } from '@lucide/vue';
+import {
+    ArrowUpRight,
+    BadgeCheck,
+    CircleAlert,
+    ExternalLink,
+} from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
 import { usd } from '@/lib/money';
 import { report as adminReport } from '@/routes/admin';
@@ -27,6 +32,36 @@ function sourceUrl(path: string): string {
 
     return `${REPO}/${kind}/main/${path}`;
 }
+
+/**
+ * The four directories a reviewer's eye goes to first, offered beside the repository link.
+ *
+ * Directories rather than files, because the point of the row is "start reading here" and not "this one
+ * file is worth seeing".
+ */
+const REPO_ENTRY_POINTS = [
+    'app-modules',
+    'resources/js/pages',
+    'routes',
+    'tests',
+];
+
+/**
+ * The section rail, and the only navigation the page has below the header.
+ *
+ * Eight anchors because a reviewer who is handed a URL and a deadline wants to jump to the one question
+ * they are currently holding rather than scroll a handbook.
+ */
+const CHAPTERS = [
+    { number: '01', href: '#installation', title: 'This installation' },
+    { number: '02', href: '#requirements', title: 'What the brief asked' },
+    { number: '03', href: '#checks', title: 'Checks that run' },
+    { number: '04', href: '#walkthrough', title: 'Driving it by hand' },
+    { number: '05', href: '#misbehave', title: 'Error injection' },
+    { number: '06', href: '#accounts', title: 'Accounts' },
+    { number: '07', href: '#fit', title: 'Why this build' },
+    { number: '08', href: '#decisions', title: 'Decisions' },
+];
 
 /**
  * The provider's rate keys, spelled the way a person reads them.
@@ -94,7 +129,7 @@ const REQUIREMENTS: Requirement[] = [
         ],
         prove: [
             'generations carries both sides of the promise side by side: estimated_provider_cost_nanodollars and estimated_charged_cents against provider_cost_nanodollars and charged_cents.',
-            'A finished row is priced from the token usage the provider reported and the rates that were snapshotted onto it when it was submitted - never from today\'s price list.',
+            "A finished row is priced from the token usage the provider reported and the rates that were snapshotted onto it when it was submitted - never from today's price list.",
             'A failed row is released, not captured: hold_released_at is written, no capture is, and the balance comes back whole.',
             'Rounding goes up to whole cents at the moment a user is charged, and only there; everything before it stays an integer count of nanodollars.',
         ],
@@ -113,7 +148,7 @@ const REQUIREMENTS: Requirement[] = [
         ],
         prove: [
             'A row you are looking at moves queued → in progress → succeeded or failed without a reload, and the polling stops once the row is terminal.',
-            'Each generation\'s own copy of the picture is stored on the public disk, because Pixelforge\'s URL expires about a day after it finishes.',
+            "Each generation's own copy of the picture is stored on the public disk, because Pixelforge's URL expires about a day after it finishes.",
             'Ownership is filtered in one query class that the dashboard, the history list and the detail page all read, so three screens cannot describe three sets of rows.',
         ],
     },
@@ -150,8 +185,8 @@ const REQUIREMENTS: Requirement[] = [
         ],
         prove: [
             'php artisan pixelforge:reconcile-usage --start=2026-11-01 --end=2026-11-30 --json writes one row per UTC day into pixelforge_usage_checks and exits non-zero when the two sides disagree.',
-            'The report prints the provider\'s own figure beside the arithmetic this app recorded, so drift is visible instead of averaged away.',
-            'A day is keyed by when the generation finished, which is the same day the user\'s ledger and the dashboard chart both count it in.',
+            "The report prints the provider's own figure beside the arithmetic this app recorded, so drift is visible instead of averaged away.",
+            "A day is keyed by when the generation finished, which is the same day the user's ledger and the dashboard chart both count it in.",
         ],
     },
     {
@@ -163,11 +198,13 @@ const REQUIREMENTS: Requirement[] = [
             'app-modules/finance/src/Actions/Wallet',
             'app-modules/finance/src/Support/Wallet/WalletTransactionIdempotency.php',
             'app-modules/finance/src/Console/Commands/VerifyCreditIntegrity.php',
+            'app/Actions/Fortify/CreateNewUser.php',
             'app/Http/Controllers/Credits/CreditController.php',
             'resources/js/pages/credits/Index.vue',
             'resources/js/components/BuyCreditsDialog.vue',
         ],
         prove: [
+            'A new account is granted finance.signup_credits on the way in, keyed to its own id - so registering, seeding, or doing both leaves exactly one welcome deposit and the seeded account can generate before it visits /credits.',
             'A submission holds its worst-case cost before the provider is asked, so two tabs cannot spend the same dollar twice.',
             'Buying credits is a ledger write with an idempotency key, not an UPDATE on a balance column, and the history page shows every movement with the generation behind it.',
             'php artisan finance:verify-integrity recomputes each wallet from its own ledger; --fix writes the balance back where they disagree.',
@@ -189,7 +226,7 @@ const SUITE_COMMANDS: Instruction[] = [
     },
     {
         command: 'composer test',
-        covers: 'Pint in --test mode, PHPStan level 7 over app/ and every module\'s src/, then the suite.',
+        covers: "Pint in --test mode, PHPStan level 7 over app/ and every module's src/, then the suite.",
     },
     {
         command: 'php artisan test',
@@ -224,15 +261,18 @@ const HARD_CASES: Instruction[] = [
         covers: 'The same event twice, the two sides of a race, an event for a generation nobody recognises, a bad signature.',
     },
     {
-        command: 'app-modules/finance/tests/Unit/Support/Money/NanoMoneyTest.php',
+        command:
+            'app-modules/finance/tests/Unit/Support/Money/NanoMoneyTest.php',
         covers: 'Markup, rounding direction, and the nine-decimal strings the provider actually sends.',
     },
     {
-        command: 'app-modules/pixelforge/tests/Feature/PixelforgeImageGatewayTest.php',
-        covers: '[fail] and [slow] against a faked provider response, and what each becomes in the app\'s vocabulary.',
+        command:
+            'app-modules/pixelforge/tests/Feature/PixelforgeImageGatewayTest.php',
+        covers: "[fail] and [slow] against a faked provider response, and what each becomes in the app's vocabulary.",
     },
     {
-        command: 'app-modules/generations/tests/Feature/PixelforgeReconciliationTest.php',
+        command:
+            'app-modules/generations/tests/Feature/PixelforgeReconciliationTest.php',
         covers: 'What this installation recorded against what Pixelforge says it billed.',
     },
     {
@@ -267,7 +307,7 @@ const WALKTHROUGH: string[] = [
     'Watch it reach succeeded without a reload, then read the settled charge beside the estimate it was quoted.',
     'Open the ledger on /credits: a hold, its release, and the capture - three rows, not one netted number.',
     'Now make it fail: put [fail] in a prompt and confirm the cents come back and nothing is charged.',
-    'Promote the account to admin and open /admin/report to see the same money from the operator\'s side.',
+    "Promote the account to admin and open /admin/report to see the same money from the operator's side.",
 ];
 
 const KEYWORDS: Instruction[] = [
@@ -304,7 +344,7 @@ const READOUTS: Instruction[] = [
     },
     {
         command: 'php artisan pixelforge:reconcile-usage --json',
-        covers: 'The provider\'s bill against what this installation recorded, day by day.',
+        covers: "The provider's bill against what this installation recorded, day by day.",
     },
     {
         command: 'php artisan finance:verify-integrity',
@@ -354,7 +394,7 @@ const RUBRIC: { criterion: string; evidence: string[] }[] = [
             'Each documented provider failure is its own type - RateLimited, Overloaded, ContentBlocked, NotFound, IdempotencyReused, TimedOutWaitingForGeneration - mapped once in the gateway rather than string-matched at call sites.',
             'Signatures are verified with the documented timestamp tolerance, and the delivery is recorded before anything reads its body, so a rejected event still leaves a trace.',
             'A lost webhook is not a lost generation: the terminal observer polls, a scheduled command sweeps stale rows, and an unknown event is resolved instead of dropped.',
-            'Rate-limited and overloaded responses carry the provider\'s retry-after through to the retry path rather than turning into a stack trace.',
+            "Rate-limited and overloaded responses carry the provider's retry-after through to the retry path rather than turning into a stack trace.",
         ],
     },
     {
@@ -363,7 +403,7 @@ const RUBRIC: { criterion: string; evidence: string[] }[] = [
             'What something costs is stated before the commitment and repeated after it, in the same three words throughout: estimate, hold, charge.',
             'Status updates without a reload, and a failure names which kind it was and whether a retry is worth the credits.',
             'A thin balance is a nudge with a route attached, not a form that refuses you at the last field.',
-            'The provider\'s four test keywords are documented where a user would reach for them, and the starter prompts deliberately avoid all four.',
+            "The provider's four test keywords are documented where a user would reach for them, and the starter prompts deliberately avoid all four.",
         ],
     },
     {
@@ -381,7 +421,7 @@ const RUBRIC: { criterion: string; evidence: string[] }[] = [
 const CLEANLINESS: Instruction[] = [
     {
         command: 'PHPStan level 7',
-        covers: 'phpstan.neon analyses app/, all three modules\' src/, config/, database/ and routes/ - and the build fails on any error.',
+        covers: "phpstan.neon analyses app/, all three modules' src/, config/, database/ and routes/ - and the build fails on any error.",
     },
     {
         command: 'Pint, with a committed config',
@@ -405,27 +445,33 @@ const CLEANLINESS: Instruction[] = [
 const DECISIONS: { decision: string; because: string }[] = [
     {
         decision: 'Nanodollars internally, cents only at the edges',
-        because: 'Pixelforge costs land in fractions of a cent. Rounding them early is how a week of generations stops matching the usage endpoint, so the only rounding is upward, once, when a user is charged.',
+        because:
+            'Pixelforge costs land in fractions of a cent. Rounding them early is how a week of generations stops matching the usage endpoint, so the only rounding is upward, once, when a user is charged.',
     },
     {
         decision: 'bavix/laravel-wallet as the ledger',
-        because: 'Locked, idempotent double-entry storage with transaction meta already existed. What had to be written was the vocabulary - hold, capture, release, top-up, adjust - and the integrity check over it.',
+        because:
+            'Locked, idempotent double-entry storage with transaction meta already existed. What had to be written was the vocabulary - hold, capture, release, top-up, adjust - and the integrity check over it.',
     },
     {
         decision: 'A hold is returned before a capture is taken',
-        because: 'Netting the two into one number would hide the difference between what was quoted and what the picture cost, and that difference is what tells you the estimate needs recalibrating.',
+        because:
+            'Netting the two into one number would hide the difference between what was quoted and what the picture cost, and that difference is what tells you the estimate needs recalibrating.',
     },
     {
         decision: 'Webhook first, database then HTTP when watching',
-        because: 'The webhook is the prompt and free answer. Polling is only for the generation nobody has answered, which keeps request volume proportional to what is stuck rather than to what exists.',
+        because:
+            'The webhook is the prompt and free answer. Polling is only for the generation nobody has answered, which keeps request volume proportional to what is stuck rather than to what exists.',
     },
     {
         decision: 'One API key per environment',
-        because: 'The brief asks that a deployed app\'s numbers reconcile exactly, and usage is reported per key. A shared key turns the admin report into an estimate of an estimate.',
+        because:
+            "The brief asks that a deployed app's numbers reconcile exactly, and usage is reported per key. A shared key turns the admin report into an estimate of an estimate.",
     },
     {
         decision: 'Images copied to the public disk',
-        because: 'The provider\'s URL expires about a day after completion. A history page that stops showing last month\'s work answers the brief less well than a file in storage.',
+        because:
+            "The provider's URL expires about a day after completion. A history page that stops showing last month's work answers the brief less well than a file in storage.",
     },
 ];
 </script>
@@ -589,7 +635,24 @@ const DECISIONS: { decision: string; because: string }[] = [
                 </aside>
             </section>
 
-            <section class="space-y-6">
+            <nav
+                aria-label="Handbook sections"
+                class="flex flex-wrap gap-1 border-y border-border py-3 text-xs"
+            >
+                <a
+                    v-for="chapter in CHAPTERS"
+                    :key="chapter.href"
+                    :href="chapter.href"
+                    class="inline-flex items-baseline gap-2 rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                    <span class="font-mono tabular-nums">{{
+                        chapter.number
+                    }}</span>
+                    {{ chapter.title }}
+                </a>
+            </nav>
+
+            <section id="installation" class="space-y-6 pt-2">
                 <div class="flex items-baseline gap-4">
                     <span
                         class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
@@ -904,8 +967,8 @@ const DECISIONS: { decision: string; because: string }[] = [
                 >
                     Four required deliverables and two stretch goals. Each one
                     names the files that answer it - every path a link into the
-                    public repository - and the steps that prove it, in the order
-                    a reviewer would take them.
+                    public repository - and the steps that prove it, in the
+                    order a reviewer would take them.
                 </p>
 
                 <div class="grid gap-4">
@@ -992,10 +1055,9 @@ const DECISIONS: { decision: string; because: string }[] = [
                                         class="font-mono text-xs leading-6 text-muted-foreground tabular-nums"
                                         >{{ stepIndex + 1 }}</span
                                     >
-                                    <span
-                                        class="text-muted-foreground"
-                                        >{{ step }}</span
-                                    >
+                                    <span class="text-muted-foreground">{{
+                                        step
+                                    }}</span>
                                 </li>
                             </ol>
                         </div>
@@ -1016,10 +1078,10 @@ const DECISIONS: { decision: string; because: string }[] = [
                 <p
                     class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
                 >
-                    The suite is the shortest argument in the repository, and the
-                    first command below is the one the pull request runs - so
-                    nothing here asks a reviewer to trust a claim about a green
-                    build.
+                    The suite is the shortest argument in the repository, and
+                    the first command below is the one the pull request runs -
+                    so nothing here asks a reviewer to trust a claim about a
+                    green build.
                 </p>
 
                 <ul
@@ -1031,7 +1093,7 @@ const DECISIONS: { decision: string; because: string }[] = [
                         class="bg-card p-5"
                     >
                         <p class="font-mono text-[13px] break-all">
-                            <span class="select-none text-primary">$</span>
+                            <span class="text-primary select-none">$</span>
                             {{ check.command }}
                         </p>
                         <p class="mt-2 text-sm leading-6 text-muted-foreground">
@@ -1060,7 +1122,8 @@ const DECISIONS: { decision: string; because: string }[] = [
                                 class="font-mono text-xs break-all hover:underline"
                                 >{{ hard.command }}</a
                             >
-                            <span class="text-sm leading-6 text-muted-foreground"
+                            <span
+                                class="text-sm leading-6 text-muted-foreground"
                                 >{{ hard.covers }}</span
                             >
                         </li>
@@ -1099,7 +1162,7 @@ const DECISIONS: { decision: string; because: string }[] = [
                         class="bg-card p-5"
                     >
                         <p class="font-mono text-[13px] break-all">
-                            <span class="select-none text-primary">$</span>
+                            <span class="text-primary select-none">$</span>
                             {{ terminal.command }}
                         </p>
                         <p class="mt-2 text-sm leading-6 text-muted-foreground">
@@ -1141,10 +1204,10 @@ const DECISIONS: { decision: string; because: string }[] = [
                 <p
                     class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
                 >
-                    Pixelforge documents four words that change what a generation
-                    does. They are the cheapest way to watch the money move under
-                    pressure, and they are the same four the history page lists -
-                    one list, not two that can drift apart.
+                    Pixelforge documents four words that change what a
+                    generation does - the same four the history page tells a
+                    user about. They are the cheapest way to watch the money
+                    move under pressure.
                 </p>
 
                 <ul
@@ -1180,8 +1243,7 @@ const DECISIONS: { decision: string; because: string }[] = [
                                 class="rounded-lg border border-border bg-card p-4"
                             >
                                 <p class="font-mono text-[13px] break-all">
-                                    <span
-                                        class="select-none text-primary"
+                                    <span class="text-primary select-none"
                                         >$</span
                                     >
                                     {{ readout.command }}
@@ -1225,6 +1287,356 @@ const DECISIONS: { decision: string; because: string }[] = [
                     </div>
                 </div>
             </section>
+            <section
+                id="accounts"
+                class="space-y-6 border-t border-border pt-12"
+            >
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >06</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        Signing in, and becoming an admin
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    Two accounts are worth having: one that can spend, and one
+                    that can see the money from the operator's side. Both are
+                    one command away, and the landing page is public, so this is
+                    the whole admission procedure.
+                </p>
+
+                <div class="grid gap-4 lg:grid-cols-2">
+                    <div
+                        class="space-y-4 rounded-lg border border-border bg-card p-5"
+                    >
+                        <p
+                            class="text-xs tracking-[0.12em] text-muted-foreground uppercase"
+                        >
+                            The account this build seeds
+                        </p>
+                        <p class="font-mono text-[13px] break-all">
+                            <span class="text-primary select-none">$</span>
+                            php artisan migrate --seed
+                        </p>
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">Email</dt>
+                                <dd class="font-mono">test@example.com</dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">Password</dt>
+                                <dd class="font-mono">password</dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">
+                                    Balance on the way in
+                                </dt>
+                                <dd class="text-right tabular-nums">
+                                    {{ usd(facts.signupCreditsCents) }}
+                                </dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-muted-foreground">
+                                    Email verified
+                                </dt>
+                                <dd>already, which is the point</dd>
+                            </div>
+                        </dl>
+                        <p class="text-sm leading-6 text-muted-foreground">
+                            Every screen that moves money or shows a picture
+                            sits behind
+                            <code
+                                class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                >auth + verified</code
+                            >, and an account that registers itself is not
+                            verified. Locally the mail goes to the log -
+                            <code
+                                class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                >MAIL_MAILER=log</code
+                            >
+                            - so either follow the link in
+                            <code
+                                class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                >storage/logs/laravel.log</code
+                            >
+                            or sign in as the seeded user. Passkeys and two
+                            factor are both enabled, and neither is enrolled on
+                            that account, so a password login goes straight
+                            through.
+                        </p>
+                    </div>
+
+                    <div
+                        class="space-y-4 rounded-lg border border-border bg-card p-5"
+                    >
+                        <p
+                            class="text-xs tracking-[0.12em] text-muted-foreground uppercase"
+                        >
+                            Admin, which has no screen on purpose
+                        </p>
+                        <p class="text-sm leading-6 text-muted-foreground">
+                            <code
+                                class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                >is_admin</code
+                            >
+                            is a column, a gate and nothing else - no role, no
+                            team, no admin user list. The brief asks for one
+                            operator screen, so that is the only door the flag
+                            opens.
+                        </p>
+                        <pre
+                            class="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-5"
+                        >
+php artisan tinker --execute="\App\Models\User::where('email', 'test@example.com')->forceFill(['is_admin' => true])->save();"</pre>
+                        <p class="text-sm leading-6 text-muted-foreground">
+                            Then
+                            <Link
+                                :href="adminReport()"
+                                class="underline underline-offset-4"
+                                >/admin/report</Link
+                            >
+                            reads the same cents from the other side. The gate
+                            is defined beside the two factor rate limiters in
+                            <a
+                                :href="
+                                    sourceUrl(
+                                        'app/Providers/AppServiceProvider.php',
+                                    )
+                                "
+                                target="_blank"
+                                rel="noreferrer"
+                                class="font-mono text-xs underline underline-offset-4"
+                                >app/Providers/AppServiceProvider.php</a
+                            >, and worth reading twice: an admin passes every
+                            policy in the app, which is why the spend report is
+                            the only admin screen this build has.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="fit" class="space-y-8 border-t border-border pt-12">
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >07</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        Why this is the build they are asking for
+                    </h2>
+                </div>
+
+                <div
+                    class="space-y-4 rounded-xl border border-primary/40 bg-primary/[0.05] p-6"
+                >
+                    <p
+                        class="text-xs font-medium tracking-[0.14em] text-primary uppercase"
+                    >
+                        The source
+                    </p>
+                    <a
+                        :href="REPO"
+                        target="_blank"
+                        rel="noreferrer"
+                        class="group inline-flex items-center gap-2 font-mono text-lg tracking-tight hover:underline"
+                    >
+                        github.com/bensondevs/pixelforge
+                        <ArrowUpRight
+                            class="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                        />
+                    </a>
+                    <p
+                        class="max-w-3xl text-sm leading-6 text-muted-foreground"
+                    >
+                        Public, and the only place this build is written up at
+                        length - there is no README competing with the code.
+                        Every path named on this page is a link into that
+                        repository, its history is one Conventional Commit per
+                        reviewable step, and the checks below are the ones
+                        <a
+                            :href="sourceUrl('.github/workflows/tests.yml')"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs underline underline-offset-4"
+                            >.github/workflows/tests.yml</a
+                        >
+                        runs - on every push to main and every pull request - in
+                        the order a reviewer would type them.
+                    </p>
+                    <ul class="flex flex-wrap gap-1.5 pt-1">
+                        <li v-for="entry in REPO_ENTRY_POINTS" :key="entry">
+                            <a
+                                :href="sourceUrl(entry)"
+                                target="_blank"
+                                rel="noreferrer"
+                                class="inline-flex items-center gap-1.5 rounded border border-border bg-card px-2 py-1 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                {{ entry }}
+                                <ExternalLink class="size-3 shrink-0" />
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    The brief publishes what it scores: correct money,
+                    robustness, product sense and UX, code quality. Under each
+                    heading is the mechanism rather than an adjective, and the
+                    file a sceptical reader should open first.
+                </p>
+
+                <ul class="grid gap-4 sm:grid-cols-2">
+                    <li
+                        v-for="(criterion, index) in RUBRIC"
+                        :key="criterion.criterion"
+                        class="space-y-3 rounded-lg border border-border bg-card p-5"
+                    >
+                        <h3
+                            class="flex items-baseline gap-3 text-sm font-semibold tracking-tight"
+                        >
+                            <span
+                                class="font-mono text-xs text-muted-foreground tabular-nums"
+                                >{{ String(index + 1).padStart(2, '0') }}</span
+                            >
+                            {{ criterion.criterion }}
+                        </h3>
+                        <ul class="space-y-2.5">
+                            <li
+                                v-for="line in criterion.evidence"
+                                :key="line"
+                                class="flex gap-2.5 text-sm leading-6 text-muted-foreground"
+                            >
+                                <BadgeCheck
+                                    class="mt-1 size-3.5 shrink-0 text-primary"
+                                />
+                                <span>{{ line }}</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+
+                <div class="space-y-3">
+                    <h3 class="text-sm font-semibold tracking-tight">
+                        Cleanliness is a gate here, not a claim
+                    </h3>
+                    <p
+                        class="max-w-3xl text-sm leading-6 text-muted-foreground"
+                    >
+                        A codebase is only clean if refusing to be clean fails a
+                        build. These are the five rules this one enforces on
+                        itself, all of them reachable from the repository root.
+                    </p>
+                    <ul
+                        class="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2"
+                    >
+                        <li
+                            v-for="gate in CLEANLINESS"
+                            :key="gate.command"
+                            class="bg-card p-5"
+                        >
+                            <p
+                                class="flex items-center gap-2 text-sm font-medium"
+                            >
+                                <BadgeCheck
+                                    class="size-4 shrink-0 text-primary"
+                                />
+                                {{ gate.command }}
+                            </p>
+                            <p
+                                class="mt-2 text-sm leading-6 text-muted-foreground"
+                            >
+                                {{ gate.covers }}
+                            </p>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section
+                id="decisions"
+                class="space-y-6 border-t border-border pt-12"
+            >
+                <div class="flex items-baseline gap-4">
+                    <span
+                        class="font-mono text-xs leading-none text-muted-foreground tabular-nums"
+                        >08</span
+                    >
+                    <h2 class="text-xl font-semibold tracking-tight">
+                        Decisions worth asking about
+                    </h2>
+                </div>
+                <p
+                    class="max-w-3xl text-[15px] leading-7 text-muted-foreground"
+                >
+                    The brief leaves six questions open on purpose. These are
+                    the answers this build committed to, and the reason each one
+                    was worth more than the alternative.
+                </p>
+
+                <dl
+                    class="grid gap-px overflow-hidden rounded-lg border border-border bg-border"
+                >
+                    <div
+                        v-for="decision in DECISIONS"
+                        :key="decision.decision"
+                        class="grid gap-2 bg-card p-5 sm:grid-cols-[16rem_1fr] sm:gap-6"
+                    >
+                        <dt class="text-sm font-medium">
+                            {{ decision.decision }}
+                        </dt>
+                        <dd class="text-sm leading-6 text-muted-foreground">
+                            {{ decision.because }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <footer class="mt-16 border-t border-border pt-8">
+                <div
+                    class="flex flex-wrap items-baseline justify-between gap-4 text-sm"
+                >
+                    <p class="text-muted-foreground">
+                        Pixelforge, built against the PromptEdit Senior Product
+                        Engineer take-home.
+                    </p>
+                    <nav class="flex flex-wrap gap-x-5 gap-y-2">
+                        <a
+                            :href="REPO"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="underline-offset-4 hover:underline"
+                            >Source</a
+                        >
+                        <a
+                            href="https://github.com/bensondevs/pixelforge/commits/main"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="underline-offset-4 hover:underline"
+                            >History</a
+                        >
+                        <a
+                            href="https://pixelforge.promptedit.dev/docs"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="underline-offset-4 hover:underline"
+                            >API docs</a
+                        >
+                        <a
+                            href="https://pixelforge.promptedit.dev/assessment"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="underline-offset-4 hover:underline"
+                            >The brief</a
+                        >
+                    </nav>
+                </div>
+            </footer>
         </div>
     </div>
 </template>
