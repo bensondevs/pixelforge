@@ -213,3 +213,14 @@ export type Option<T extends string = string> = {
  * carried on the option itself: one list of levels, one sentence per level.
  */
 export type QualityDescriptions = Record<GenerationQualityValue, string>;
+
+/**
+ * A starter sentence for the prompt box - `App\Support\PromptSuggestions::all()`.
+ *
+ * `title` is the chip's label, `prompt` the text that lands in the textarea when it is clicked. Both are
+ * the server's copy: the chips are a suggestion, not a template the page invents.
+ */
+export type PromptSuggestion = {
+    title: string;
+    prompt: string;
+};

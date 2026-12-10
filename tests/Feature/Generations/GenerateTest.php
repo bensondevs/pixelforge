@@ -101,6 +101,30 @@ it('hands the generate page the options, the quality notes, the image cap and th
         );
 });
 
+/**
+ * An empty textarea is where a first visit stops, so the page is handed sentences to start from.
+ *
+ * The absence of the four documented keywords is the assertion that matters: the provider reads them as
+ * instructions, so a starter prompt carrying one would make somebody's first picture fail on purpose.
+ * The length ceiling is the textarea's own - a starter that did not fit would be truncated on insert.
+ */
+it('hands the generate page six starter prompts the user can make their own', function () {
+    $response = $this->actingAs(creditUser())
+        ->get(route('generations.create'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('promptSuggestions', 6));
+
+    /** @var list<array{title: string, prompt: string}> $suggestions */
+    $suggestions = $response->inertiaProps('promptSuggestions');
+
+    foreach ($suggestions as $suggestion) {
+        expect(trim($suggestion['title']))->not->toBe('')
+            ->and(trim($suggestion['prompt']))->not->toBe('')
+            ->and(mb_strlen($suggestion['prompt']))->toBeLessThanOrEqual(4_000)
+            ->and($suggestion['prompt'])->not->toMatch('/\[(fail|slow|blocked|duplicate)\]/i');
+    }
+});
+
 it('puts a csrf token in the document, which is the only way a bare fetch can be authenticated', function () {
     // The estimate card posts with `fetch`, not through Inertia, so nothing adds the header for it and
     // the token has to be readable in the page. A missing tag would not surface as a broken estimate:

@@ -4,6 +4,7 @@ import type {
     GenerationSizeValue,
     Option,
     PriceEstimate,
+    PromptSuggestion,
     QualityDescriptions,
 } from '@/types';
 import type { FormDataConvertible } from '@inertiajs/core';
@@ -25,12 +26,14 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { index as creditsIndex } from '@/routes/credits';
 
 const props = defineProps<{
     sizeOptions: Option<GenerationSizeValue>[];
     qualityOptions: Option<GenerationQualityValue>[];
     qualityDescriptions: QualityDescriptions;
+    promptSuggestions: PromptSuggestion[];
     maxReferenceImages: number;
     provider: string;
 }>();
@@ -51,6 +54,17 @@ const quality = ref<GenerationQualityValue>(
 
 const referenceImages = ref<string[]>([]);
 const estimate = ref<PriceEstimate | null>(null);
+
+const promptInput = ref<InstanceType<typeof Textarea> | null>(null);
+
+/**
+ * A starter is a starting point, not a preset: the sentence goes in whole and the caret follows it, so
+ * the next keystroke continues the prompt rather than landing in a field the user has to click back into.
+ */
+function applySuggestion(suggestion: PromptSuggestion): void {
+    prompt.value = suggestion.prompt;
+    promptInput.value?.$el?.focus();
+}
 
 // Kept out of the template on purpose: a component attribute whose literal text contains `//` makes
 // vue-tsc drop the rest of the line it generates for it, which in a scoped slot takes the `v-for` and
@@ -133,6 +147,7 @@ const beyondBalance = computed(
                     </div>
                     <Textarea
                         id="prompt"
+                        ref="promptInput"
                         v-model="prompt"
                         name="prompt"
                         maxlength="4000"
@@ -140,6 +155,26 @@ const beyondBalance = computed(
                         required
                     />
                     <InputError :message="errors.prompt" />
+
+                    <!-- Real buttons with `type="button"`: these fill a field, they never submit the form,
+                         and the server's prompt rules are the only ones a submission has to pass. -->
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="suggestion in promptSuggestions"
+                            :key="suggestion.title"
+                            type="button"
+                            :class="
+                                cn(
+                                    'rounded-full border px-3 py-1 text-xs hover:bg-muted',
+                                    prompt === suggestion.prompt &&
+                                        'border-primary font-medium',
+                                )
+                            "
+                            @click="applySuggestion(suggestion)"
+                        >
+                            {{ suggestion.title }}
+                        </button>
+                    </div>
                 </div>
 
                 <div class="grid gap-6 sm:grid-cols-2">

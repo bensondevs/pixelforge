@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Generations;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Generations\StoreGenerationRequest;
+use App\Support\PromptSuggestions;
 use App\Support\SelectOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class GenerateController extends Controller
             'sizeOptions' => SelectOptions::fromMap(GenerationSize::options()),
             'qualityOptions' => SelectOptions::fromMap(GenerationQuality::options()),
             'qualityDescriptions' => GenerationQuality::descriptions(),
+            'promptSuggestions' => PromptSuggestions::all(),
             'maxReferenceImages' => (int) config('generations.max_reference_images'),
             'provider' => (string) config('generations.provider'),
         ]);
