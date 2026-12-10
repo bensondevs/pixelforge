@@ -42,12 +42,12 @@ class GenerateController extends Controller
     }
 
     /**
-     * Commit the user's credits to a generation and hand the picture to the queue.
+     * Commit the user's credits to a generation and open the page where the picture will appear.
      */
     public function store(StoreGenerationRequest $request): RedirectResponse
     {
         try {
-            ($this->submitGeneration)(
+            $generation = ($this->submitGeneration)(
                 user: $request->user(),
                 prompt: $request->prompt(),
                 size: $request->size(),
@@ -66,6 +66,8 @@ class GenerateController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Generation started.')]);
 
-        return to_route('generations.index');
+        // The detail page arms the poller on a `submitting` row, so the picture arrives on the screen the
+        // user is already looking at rather than in a history list they have to find their way into.
+        return to_route('generations.show', $generation->uuid);
     }
 }

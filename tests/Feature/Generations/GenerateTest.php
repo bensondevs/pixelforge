@@ -136,21 +136,24 @@ it('puts a csrf token in the document, which is the only way a bare fetch can be
     expect($matches[1] ?? '')->not->toBe('')->toHaveLength(40);
 });
 
-it('writes the row, holds the worst case and sends the user to their history', function () {
+it('writes the row, holds the worst case and opens that generation', function () {
     $user = creditUser(1_000);
     $estimate = generateEstimate(references: 1);
 
-    $this->actingAs($user)
+    $response = $this->actingAs($user)
         ->post(route('generations.store'), [
             'prompt' => GENERATE_PROMPT,
             'size' => '1024x1024',
             'quality' => 'medium',
             'reference_images' => ['https://example.test/lighthouse.png'],
         ])
-        ->assertRedirect(route('generations.index'))
         ->assertSessionHasNoErrors();
 
     $generation = Generation::sole();
+
+    // The row is what the user just paid for, so it is where they land: the history page would make them
+    // find it again, and a page that lists it among everything else cannot show a picture arriving.
+    $response->assertRedirect(route('generations.show', $generation->uuid));
 
     expect($generation->status)->toBe(GenerationStatus::Submitting)
         ->and($generation->source)->toBe(GenerationSource::Form)
