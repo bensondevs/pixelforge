@@ -42,6 +42,7 @@ export type GenerationRow = {
     sizeLabel: string;
     quality: GenerationQualityValue;
     qualityLabel: string;
+    qualityDescription: string;
     user: {
         id: number;
         name: string;

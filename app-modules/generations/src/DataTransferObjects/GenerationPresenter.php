@@ -60,6 +60,9 @@ final readonly class GenerationPresenter
             'sizeLabel' => $this->generation->size->label(),
             'quality' => $this->generation->quality->value,
             'qualityLabel' => $this->generation->quality->label(),
+            // The same sentence the generate form shows under its select, because a row read a week later
+            // asks the same question as the setting being chosen: what did "high" actually buy.
+            'qualityDescription' => $this->generation->quality->description(),
             'user' => $this->user(),
             'image' => $this->image(),
             'estimated' => $this->estimated(),

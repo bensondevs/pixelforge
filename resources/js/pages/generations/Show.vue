@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { GenerationRow } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import type { GenerationRow, GenerationSizeValue } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import GenerationStatusBadge from '@/components/GenerationStatusBadge.vue';
 import Heading from '@/components/Heading.vue';
@@ -12,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
     Table,
     TableBody,
@@ -21,6 +22,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useGenerationPolling } from '@/composables/useGenerationPolling';
+import { usd } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { index as generationsIndex } from '@/routes/generations';
 
 const props = defineProps<{
@@ -29,9 +32,32 @@ const props = defineProps<{
 
 const row = computed(() => props.generation);
 
+const page = usePage();
+const credits = computed(() => page.props.credits);
+
+/**
+ * The shape of a picture that has not arrived yet, so the card holds the room it will fill.
+ *
+ * Keyed by the canvas the row carries rather than by the image, because while the generation runs there
+ * is nothing to measure - only what the user asked for.
+ */
+const ASPECT_BY_SIZE: Record<GenerationSizeValue, string> = {
+    '1024x1024': 'aspect-square',
+    '1536x1024': 'aspect-[3/2]',
+    '1024x1536': 'aspect-[2/3]',
+};
+
+const imageAspect = computed(
+    () => ASPECT_BY_SIZE[row.value.size] ?? 'aspect-square',
+);
+
 // The same guard as the list, on one row: a generation opened while it is still running has to move
-// on its own, or the page shows a queue that finished ten seconds ago.
-useGenerationPolling(() => [props.generation], { only: ['generation'] });
+// on its own, or the page shows a queue that finished ten seconds ago. `credits` is reloaded with it
+// because the money card reads the wallet beside the row - a charge that settles while the page is open
+// releases part of its hold, and a balance left behind would be the wrong number in prose.
+useGenerationPolling(() => [props.generation], {
+    only: ['generation', 'credits'],
+});
 </script>
 
 <template>
@@ -80,6 +106,18 @@ useGenerationPolling(() => [props.generation], { only: ['generation'] });
                         expired - the picture is gone, the charge is not.
                     </p>
 
+                    <div
+                        v-else-if="row.inProgress"
+                        class="space-y-3"
+                        role="status"
+                    >
+                        <Skeleton :class="cn('w-full', imageAspect)" />
+                        <p class="text-sm text-muted-foreground">
+                            Still {{ row.statusLabel }} - this page updates on
+                            its own.
+                        </p>
+                    </div>
+
                     <p
                         v-else
                         class="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground"
@@ -112,6 +150,10 @@ useGenerationPolling(() => [props.generation], { only: ['generation'] });
                         <dt class="text-muted-foreground">Quality</dt>
                         <dd>{{ row.qualityLabel }}</dd>
                     </dl>
+
+                    <p class="text-xs text-muted-foreground">
+                        {{ row.qualityDescription }}
+                    </p>
 
                     <div class="grid gap-1">
                         <h3 class="text-sm font-medium">
@@ -207,6 +249,35 @@ useGenerationPolling(() => [props.generation], { only: ['generation'] });
                     {{ row.markupPercent }}% markup, rounded up to a cent. The
                     hold was taken against the worst case, so a picture that
                     came in cheap releases the difference back to the balance.
+                </p>
+
+                <!-- The shared wallet, not a second number worked out here: `balanceCents` already
+                     excludes what a running generation holds, so the same figure reads as the sidebar
+                     and as the estimate card. The label changes because the money means something
+                     different on each kind of row - on a running one this is what is left to spend,
+                     and the charge has not happened yet. `gap-x-1` spaces the three pieces because the
+                     compiler drops the whitespace between sibling elements rather than keeping it. -->
+                <p
+                    v-if="credits !== null"
+                    class="mt-3 flex flex-wrap items-baseline gap-x-1 text-sm"
+                >
+                    <span class="text-muted-foreground">
+                        {{
+                            row.inProgress
+                                ? 'Available while this runs'
+                                : 'Balance after this charge'
+                        }}
+                    </span>
+                    <span class="font-medium tabular-nums">
+                        {{ credits.formatted }}
+                    </span>
+                    <span
+                        v-if="row.inProgress && credits.reservedCents > 0"
+                        class="text-muted-foreground tabular-nums"
+                    >
+                        ({{ usd(credits.reservedCents) }} held across running
+                        generations)
+                    </span>
                 </p>
             </CardContent>
         </Card>

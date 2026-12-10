@@ -130,6 +130,9 @@ it('names the sizes and qualities the way the page labels them', function () {
         ->and($presented['sizeLabel'])->toBe(GenerationSize::Landscape->label())
         ->and($presented['quality'])->toBe('high')
         ->and($presented['qualityLabel'])->toBe(GenerationQuality::High->label())
+        // The detail page explains the setting the way the form does, and the sentence lives on the enum
+        // rather than being repeated here: one copy, and a withdrawn level stops being described.
+        ->and($presented['qualityDescription'])->toBe(GenerationQuality::High->description())
         ->and($presented['uuid'])->toBeString()
         ->and($presented['user'])->toBeNull();
 });

@@ -153,6 +153,7 @@ it('shows one generation with the parameters and the money the detail page rende
             ->where('generation.size', '1024x1024')
             ->where('generation.sizeLabel', 'Square (1024×1024)')
             ->where('generation.quality', 'medium')
+            ->where('generation.qualityDescription', GenerationQuality::Medium->description())
             ->where('generation.image.stored', false)
             ->where('generation.actual.costUsd', '0.055370000')
             ->where('generation.actual.charged', '$0.07')
