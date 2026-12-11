@@ -28,18 +28,17 @@ it('redirects a guest to the login page', function () {
     $this->post(route('credits.store'), ['amount_cents' => 1_000])->assertRedirect(route('login'));
 });
 
-it('refuses an unverified user, even at the till', function () {
+it('opens the till to an account that never clicked a verification email', function () {
     $user = User::factory()->unverified()->create();
 
-    $this->actingAs($user)
-        ->get(route('credits.index'))
-        ->assertRedirect(route('verification.notice'));
+    $this->actingAs($user)->get(route('credits.index'))->assertOk();
 
     $this->actingAs($user)
         ->post(route('credits.store'), ['amount_cents' => 1_000])
-        ->assertRedirect(route('verification.notice'));
+        ->assertRedirect(route('credits.index'))
+        ->assertSessionHasNoErrors();
 
-    expect($user->refresh()->getCreditBalance()->available())->toBe(0);
+    expect($user->refresh()->getCreditBalance()->available())->toBe(1_000);
 });
 
 it('shows the balance and the ledger, newest first, with a hold tied to its generation', function () {

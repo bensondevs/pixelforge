@@ -1,107 +1,58 @@
 <?php
 
+/**
+ * Nothing in this build waits on an email verification.
+ *
+ * The account has to be usable the minute it exists: a reviewer who registers on the deployed app
+ * should reach `/generate`, not a message about an inbox this installation cannot deliver to. So the
+ * Fortify feature is switched off rather than merely unenforced - which also means no verification
+ * mail is sent on registration and no route exists to redirect anybody to.
+ *
+ * The column stays and stays meaningful: editing an address still clears `email_verified_at`
+ * (tests/Feature/Settings/ProfileUpdateTest.php:33), because an unproven address is not a proven one.
+ * What was removed is the gate in front of it.
+ */
+
 use App\Models\User;
-use Illuminate\Auth\Events\Verified;
-use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
-beforeEach(fn () => $this->skipUnlessFortifyHas(Features::emailVerification()));
-
-it('email verification screen can be rendered', function () {
-    $user = User::factory()->unverified()->create();
-
-    $response = $this->actingAs($user)->get(route('verification.notice'));
-
-    $response->assertOk();
+it('does not enable the Fortify email verification feature', function () {
+    expect(Features::enabled(Features::emailVerification()))->toBeFalse();
 });
 
-it('unverified users are redirected to the email verification prompt', function () {
-    $user = User::factory()->unverified()->create();
-
-    $response = $this->actingAs($user)->get(route('appearance.edit'));
-
-    $response->assertRedirect(route('verification.notice'));
+it('registers no verification route for anyone to be redirected to', function () {
+    foreach (['verification.notice', 'verification.verify', 'verification.send'] as $name) {
+        $this->assertFalse(Route::has($name), "Route [{$name}] should not exist.");
+    }
 });
 
-it('email can be verified', function () {
-    $user = User::factory()->unverified()->create();
+it('lets an account that never verified an email reach every route a paying customer needs', function () {
+    $this->actingAs(User::factory()->unverified()->create());
 
-    Event::fake();
-
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)],
-    );
-
-    $response = $this->actingAs($user)->get($verificationUrl);
-
-    Event::assertDispatched(Verified::class);
-
-    $this->assertTrue($user->fresh()->hasVerifiedEmail());
-    $response->assertRedirect(route('dashboard', absolute: false) . '?verified=1');
+    foreach (['dashboard', 'generations.create', 'generations.index', 'credits.index', 'profile.edit'] as $name) {
+        $this->get(route($name))->assertOk();
+    }
 });
 
-it('email is not verified with invalid hash', function () {
-    $user = User::factory()->unverified()->create();
-
-    Event::fake();
-
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1('wrong-email')],
-    );
-
-    $this->actingAs($user)->get($verificationUrl);
-
-    Event::assertNotDispatched(Verified::class);
-    $this->assertFalse($user->fresh()->hasVerifiedEmail());
+it('opens the spend report to an admin who never verified an email, since the group now runs auth then can:admin', function () {
+    $this->actingAs(User::factory()->admin()->unverified()->create())
+        ->get(route('admin.report'))
+        ->assertOk();
 });
 
-it('email is not verified with invalid user id', function () {
-    $user = User::factory()->unverified()->create();
+it('signs a fresh registration straight into the app without asking for a click in an inbox', function () {
+    Notification::fake();
 
-    Event::fake();
+    $this->post(route('register.store'), [
+        'name' => 'No Verify User',
+        'email' => 'no-verify@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => 123, 'hash' => sha1($user->email)],
-    );
+    $this->assertAuthenticated();
 
-    $this->actingAs($user)->get($verificationUrl);
-
-    Event::assertNotDispatched(Verified::class);
-    $this->assertFalse($user->fresh()->hasVerifiedEmail());
-});
-
-it('verified user is redirected to dashboard from verification prompt', function () {
-    $user = User::factory()->create();
-
-    Event::fake();
-
-    $response = $this->actingAs($user)->get(route('verification.notice'));
-
-    Event::assertNotDispatched(Verified::class);
-    $response->assertRedirect(route('dashboard', absolute: false));
-});
-
-it('already verified user visiting verification link is redirected without firing event again', function () {
-    $user = User::factory()->create();
-
-    Event::fake();
-
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)],
-    );
-
-    $this->actingAs($user)->get($verificationUrl)
-        ->assertRedirect(route('dashboard', absolute: false) . '?verified=1');
-
-    Event::assertNotDispatched(Verified::class);
-    $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    Notification::assertNothingSentTo(User::firstWhere('email', 'no-verify@example.com'));
 });

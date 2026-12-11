@@ -32,12 +32,6 @@ it('redirects a guest away from the dashboard', function () {
     $this->get(route('dashboard'))->assertRedirect(route('login'));
 });
 
-it('keeps an unverified user out of the dashboard', function () {
-    $this->actingAs(User::factory()->unverified()->create())
-        ->get(route('dashboard'))
-        ->assertRedirect(route('verification.notice'));
-});
-
 it('reports the account\'s own activity for a default window of fourteen days', function () {
     $user = creditUser();
     $today = CarbonImmutable::now('UTC')->startOfDay();

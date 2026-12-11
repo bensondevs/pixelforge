@@ -1341,9 +1341,9 @@ const DECISIONS: { decision: string; because: string }[] = [
                             </div>
                             <div class="flex justify-between gap-4">
                                 <dt class="text-muted-foreground">
-                                    Email verified
+                                    Verification required
                                 </dt>
-                                <dd>already, which is the point</dd>
+                                <dd>nothing gates on it</dd>
                             </div>
                         </dl>
                         <p class="text-sm leading-6 text-muted-foreground">
@@ -1351,22 +1351,31 @@ const DECISIONS: { decision: string; because: string }[] = [
                             sits behind
                             <code
                                 class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
-                                >auth + verified</code
-                            >, and an account that registers itself is not
-                            verified. Locally the mail goes to the log -
+                                >auth</code
+                            >
+                            and nothing else, so an account you register
+                            yourself can generate and buy within the same
+                            minute. Fortify's email-verification feature is
+                            switched off rather than left unenforced: no mail is
+                            sent on sign-up and no
                             <code
                                 class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
-                                >MAIL_MAILER=log</code
+                                >/email/verify</code
                             >
-                            - so either follow the link in
+                            route exists to be redirected to. The
                             <code
                                 class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
-                                >storage/logs/laravel.log</code
+                                >email_verified_at</code
                             >
-                            or sign in as the seeded user. Passkeys and two
-                            factor are both enabled, and neither is enrolled on
-                            that account, so a password login goes straight
-                            through.
+                            column stays and stays honest - editing an address
+                            still clears it - and
+                            <code
+                                class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                >tests/Feature/Auth/EmailVerificationTest.php</code
+                            >
+                            pins both halves. Passkeys and two factor are both
+                            enabled, and neither is enrolled on that account, so
+                            a password login goes straight through.
                         </p>
                     </div>
 

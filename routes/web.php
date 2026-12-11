@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 // written against `home` - but it answers with the reviewer's handbook instead of the framework's splash.
 Route::get('/', HomeController::class)->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     // The name and the url stay exactly as the inertia shorthand had them, so the sidebar, the breadcrumb
     // and every `route('dashboard')` in the suite keep working with a controller behind them.
     Route::get('dashboard', DashboardController::class)->name('dashboard');

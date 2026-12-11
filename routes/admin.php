@@ -12,6 +12,6 @@ use Illuminate\Support\Facades\Route;
  * policies elsewhere in the app - both are wired in `AppServiceProvider::configureAuthorization()`, not
  * here, so there is one place to look when the question is who can see what.
  */
-Route::middleware(['auth', 'verified', 'can:admin'])->group(function () {
+Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('admin/report', SpendReportController::class)->name('admin.report');
 });

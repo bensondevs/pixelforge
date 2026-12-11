@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\User;
 use App\Support\HostResolver;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -55,14 +54,6 @@ beforeEach(function () {
 it('refuses to look at an address for somebody who is not signed in', function () {
     $this->post(route('generations.inspect'), ['url' => INSPECT_URL])
         ->assertRedirect(route('login'));
-});
-
-it('keeps an unverified account out of the probe, as out of every other generation route', function () {
-    $this->actingAs(User::factory()->unverified()->create())
-        ->post(route('generations.inspect'), ['url' => INSPECT_URL])
-        ->assertRedirect(route('verification.notice'));
-
-    Http::assertNothingSent();
 });
 
 it('refuses to fetch a scheme it was never given, or a string that is not an address', function () {

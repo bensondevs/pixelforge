@@ -253,11 +253,3 @@ it('tells a broke owner to top up rather than failing the retry button', functio
 
     Queue::assertNothingPushed();
 });
-
-it('keeps an unverified user out of the history', function () {
-    $user = User::factory()->unverified()->create();
-
-    $this->actingAs($user)
-        ->get(route('generations.index'))
-        ->assertRedirect(route('verification.notice'));
-});

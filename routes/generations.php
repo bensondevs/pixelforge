@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The generation screens, and the one thing every route here has in common: they either move money or
- * reveal someone's pictures, so nobody gets in without a verified account.
+ * reveal someone's pictures, so they require a signed-in account. Nothing waits on a confirmed email
+ * address - ownership is what protects a wallet and a gallery, and both are enforced downstream by the
+ * policy and by the ledger.
  *
  * The estimate sits under the same group even though it writes nothing. It prices a prompt using the
  * same numbers as a submission, and an anonymous visitor with a script could otherwise ask Pixelforge's
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\Route;
  * fetch from an address a user typed, so thirty checks a minute per account is the limit the feature
  * needs and the ceiling the box can live with.
  */
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('generate', GenerateController::class)->name('generations.create');
     Route::post('generate', [GenerateController::class, 'store'])->name('generations.store');
     Route::post('generate/estimate', EstimateController::class)->name('generations.estimate');

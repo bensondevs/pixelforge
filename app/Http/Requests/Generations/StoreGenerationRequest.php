@@ -17,7 +17,7 @@ class StoreGenerationRequest extends FormRequest
     use GenerationValidationRules;
 
     /**
-     * Everyone signed in and verified may ask for a picture; what stops an order they cannot pay for is
+     * Everyone signed in may ask for a picture; what stops an order they cannot pay for is
      * this request's own affordability check and then the hold inside `SubmitGeneration`, not a gate on
      * the route.
      */

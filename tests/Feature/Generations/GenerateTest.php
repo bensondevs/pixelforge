@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -66,20 +65,6 @@ function generateEstimate(
 it('redirects a guest to the login page', function () {
     $this->get(route('generations.create'))->assertRedirect(route('login'));
     $this->get(route('generations.index'))->assertRedirect(route('login'));
-});
-
-it('refuses an unverified user, who has not been given credits to spend', function () {
-    $user = User::factory()->unverified()->create();
-
-    $this->actingAs($user)
-        ->post(route('generations.store'), [
-            'prompt' => GENERATE_PROMPT,
-            'size' => '1024x1024',
-            'quality' => 'medium',
-        ])
-        ->assertRedirect(route('verification.notice'));
-
-    expect(Generation::count())->toBe(0);
 });
 
 it('hands the generate page the options, the quality notes, the image cap and the provider it renders', function () {

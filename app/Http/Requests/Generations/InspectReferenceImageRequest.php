@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * The one address the image probe is allowed to fetch.
  *
- * `authorize()` is true because the route already carries `auth` and `verified` - the same arrangement
+ * `authorize()` is true because the route already carries `auth` - the same arrangement
  * `EstimateGenerationRequest` accepts, where the group is the policy.
  *
  * The accessor is `imageUrl()` rather than the shorter `url()`: that method already means "the url of

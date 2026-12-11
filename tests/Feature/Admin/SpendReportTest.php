@@ -57,12 +57,6 @@ it('redirects a guest and refuses a signed-in user who is not an admin', functio
     $this->actingAs(User::factory()->create())->get(route('admin.report'))->assertForbidden();
 });
 
-it('sends an unverified admin to the verification notice, because the route group runs in order', function () {
-    $admin = User::factory()->admin()->unverified()->create();
-
-    $this->actingAs($admin)->get(route('admin.report'))->assertRedirect(route('verification.notice'));
-});
-
 it('totals what this app charged against what the provider cost, per UTC day', function () {
     $admin = User::factory()->admin()->create();
     $reporter = User::factory()->create();
